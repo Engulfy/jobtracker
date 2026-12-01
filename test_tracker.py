@@ -1,6 +1,7 @@
 """Run with: python -m unittest -v"""
 from __future__ import annotations
 import unittest
+import os
 import tempfile
 import json
 from pathlib import Path
@@ -18,6 +19,18 @@ def job(title, *, location="Singapore, Singapore", description="", provider="Lev
 
 
 class FilterTests(unittest.TestCase):
+    def test_initial_alerts_queue_every_role_instead_of_marking_unseen_sent(self):
+        jobs = {str(i): {"uid": str(i), "title": "Software Intern", "company": "Example",
+                "category": "Internship", "url": "https://example.com/" + str(i),
+                "status": "Open", "first_seen": "2026-11-17T00:00:00+00:00"} for i in range(40)}
+        db = {"jobs": jobs, "last_scan": "2026-11-17T00:00:00+00:00"}
+        with patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "fake", "TELEGRAM_CHAT_ID": "123"}), \
+             patch.object(tracker, "telegram_message"), patch.object(tracker.time, "sleep"):
+            tracker.alert_jobs(Mock(), db, {"max_alerts_per_scan": 16, "summary_interval_hours": 0}, True)
+            self.assertEqual(sum(bool(j.get("notified")) for j in jobs.values()), 16)
+            tracker.alert_jobs(Mock(), db, {"max_alerts_per_scan": 200, "summary_interval_hours": 0}, True)
+            self.assertTrue(all(j.get("notified") for j in jobs.values()))
+
     def test_early_experience_variants(self):
         for description in ["1-3 years of relevant experience", "2 years of software engineering experience", "0 to 1 years experience"]:
             self.assertTrue(tracker.eligible(job("Software Engineer", description=description)))

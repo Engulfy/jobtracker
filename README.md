@@ -1,20 +1,20 @@
 # Singapore Tech Job Tracker 🇸🇬
 
-**Free cloud AI agent:** See [AGENT.md](AGENT.md) for Gemini free-tier matching,
+**Free cloud AI agent:** See [AGENT.md](AGENT.md) for profile-independent opening alerts, optional Gemini assessments,
 Telegram conversations, application tracking, and private cover letter drafts on
 GitHub Actions. Your laptop can be off. Start with `python agent.py init` and follow
 the cloud activation steps. No OpenAI credits are required.
 
 Automated, no-login tracker for Singapore-based tech **internships, new-graduate and entry-level jobs**.
 
-- **First run:** imports existing matching positions into a database and sends a single Telegram roundup of up to 15 highlights.
+- **First run:** imports existing matching positions into a database and queues every matching open role for batched Telegram delivery.
 - **Later runs:** alerts only when a new (or reopened) requisition is discovered. A daily summary is sent even when nothing changed (configurable with `summary_interval_hours`; set to `0` to disable).
 - **Browsable archive:** `docs/index.html` is a searchable GitHub Pages dashboard. Downloadable `docs/jobs.csv` retains current and historical jobs.
-- **Discovery sources:** 62 employer boards using Greenhouse, Lever, Ashby, SmartRecruiters, Workday, Amazon careers and Google public career search pages, plus **optional Adzuna Singapore** employer searches. See [COVERAGE.md](COVERAGE.md) for direct coverage and gaps.
+- **Discovery sources:** 62 employer boards using Greenhouse, Lever, Ashby, SmartRecruiters, Workday, Amazon careers and Google public career search pages, plus **optional Adzuna Singapore** employer searches and a daily public-web discovery pass. See [COVERAGE.md](COVERAGE.md) for direct coverage and gaps.
 - **Schedule:** every 2 hours, at 01:17, 03:17, 05:17, 07:17, 09:17, 11:17, 13:17, 15:17, 17:17, 19:17, 21:17 and 23:17 **Singapore time**. New/reopened jobs trigger alerts; a summary is delivered on the first successful scan at least 24 hours after the last summary. GitHub scheduling may be delayed.
 - **Storage:** `data/jobs.json` is committed automatically to your GitHub repository. It survives scheduled runs and lets the app avoid duplicate notifications.
 
-Direct feeds include Google, Amazon/AWS, NVIDIA, Salesforce, Adobe, Intel, HP, HPE, PayPal, Cisco, Samsung, Micron and other employers. **Microsoft, Meta, Apple, TikTok, Shopee and several others currently depend on optional Adzuna searches and are not guaranteed coverage.** See [the full coverage list](COVERAGE.md), [all 63 requested employers](EMPLOYERS.md), and [LinkedIn alert setup](LINKEDIN.md).
+Direct feeds include Google, Amazon/AWS, NVIDIA, Salesforce, Adobe, Intel, HP, HPE, PayPal, Cisco, Samsung, Micron and other employers. **Microsoft, Meta, Apple, TikTok, Shopee and several others lack direct monitoring; optional Adzuna and web searches may find their roles, but coverage is not guaranteed.** See [the full coverage list](COVERAGE.md), [all 63 requested employers](EMPLOYERS.md), and [LinkedIn alert setup](LINKEDIN.md).
 
 ## Setup (about 10 minutes of configuration)
 
@@ -151,6 +151,7 @@ In `config.json`:
 - `adzuna_companies`: Employer-filtered searches for major tech companies; requires Adzuna credentials and uses one request per company per scan.
 - `adzuna_queries`: Broad queries sent to Adzuna, one page of up to 50 newest matches per query.
 - `sources`: Add/remove employers' official job boards.
+- `web_discovery`: Daily web searches, provider, query list and page/time budgets. See [WEB_DISCOVERY.md](WEB_DISCOVERY.md).
 
 The tracker intentionally excludes senior/staff/principal/management-level roles, non-Singapore locations, and generic job titles without early-career evidence. Descriptions with explicit early experience requirements (such as 1-3 years or 2 years) also qualify. SmartRecruiters descriptions are fetched for Singapore technical roles to improve matching. This is **precision-oriented**, so some ambiguously titled junior roles will be missed. You can relax the `eligible()` rules if you want wider coverage.
 
@@ -171,7 +172,7 @@ The tracker intentionally excludes senior/staff/principal/management-level roles
 | No Telegram message | Have you sent `/start` to your bot? Are the two Telegram secrets correctly set? Check Actions logs. |
 | No listings | Run `python tracker.py` and inspect warnings. Confirm each board's slug exists. |
 | Few jobs | Set up Adzuna and add more verified employer boards. |
-| New jobs not notified | If Telegram was off, first successful notification is a one-time initial digest. After that, only unseen jobs trigger alerts. |
+| New jobs not notified | All open roles are queued on first activation. New and reopened roles trigger alerts; delivery caps defer remaining alerts rather than discard them. |
 | Workflow can't commit | Grant Actions `contents: write` and check branch protection. |
 | Dashboard says loading | Run the workflow once. Publish Pages from `/docs`. Verify `docs/jobs.json` exists. |
 | GitHub scheduler stops | Re-enable Actions / check the 60-day public-repo rule. |

@@ -21,13 +21,14 @@ ROOT = Path(__file__).resolve().parent
 LOG = logging.getLogger("job-agent")
 STATUSES = ("shortlisted", "applied", "interviewing", "rejected", "offer", "withdrawn", "hidden")
 HELP = """Job agent commands:
-/top [search terms] - personalized shortlist
+/jobs [search terms] - all open monitored roles (/top is an alias)
 /job JOB_ID - full cached details
 /status JOB_ID STATUS [notes] - record application status
 /applications - show your application pipeline
 /draft JOB_ID - create a cover letter draft
 /assess JOB_ID - AI fit assessment
-/digest - best matches with cached AI assessments
+/digest - coverage and opening counts
+/discoveries - uncertain web results for manual review
 /forget - clear conversation history
 /help - show this help
 You can also ask naturally: Why does the second role fit me?
@@ -145,7 +146,7 @@ def tool(name, description, properties):
 
 STRING = {"type": "string"}
 TOOLS = [
-    tool("search_jobs", "Search and rank open jobs against the profile; excludes hidden roles.", {"query": STRING}),
+    tool("search_jobs", "Search all open monitored jobs without profile ranking; excludes explicitly hidden roles.", {"query": STRING}),
     tool("get_job", "Read full cached job details using an exact UID from search.", {"uid": STRING}),
     tool("assess_job", "Assess fit with evidence, gaps, uncertainty and a 0-100 score.", {"uid": STRING}),
     tool("list_applications", "Read saved application statuses and notes.", {}),
@@ -161,7 +162,7 @@ Distinguish missing evidence from a failed requirement. A stale listing is not c
 Keep advice concise and include exact job UIDs and source URLs. Preserve Adzuna attribution.
 Never submit an application, contact employers, or claim to have done so.
 Only change application state or create a draft when the user's current request explicitly asks.
-Use tools for job facts. Explain keyword ranking as a heuristic, not an AI fit score.
+Use tools for job facts. Discovery lists all monitored openings without profile ranking. Only assess fit when the user asks.
 """
 
 
@@ -169,8 +170,8 @@ class Agent:
     def __init__(self, store, ai=None):
         self.store, self.ai = store, ai or Gemini(store)
 
-    def search(self, query="", limit=10):
-        profile = self.store.profile()
+    def search(self, query="", limit=None):
+        """Browse every open monitored role; profile facts never filter discovery."""
         states = {a["uid"]: a["status"] for a in self.store.applications()}
         results = []
         for uid, job in self.store.jobs().items():
@@ -179,18 +180,11 @@ class Agent:
             text = " ".join(str(job.get(f, "")) for f in ("title", "company", "location", "description"))
             if query and not all(contains(text, word) for word in query.split()):
                 continue
-            if any(contains(text, x) for x in profile.get("excluded_keywords", []) if x):
-                continue
-            matches = [s for s in profile.get("skills", []) if s and contains(text, s)]
-            score = len(matches) * 3
-            score += sum(5 for r in profile.get("preferred_roles", []) if r and contains(job["title"], r))
-            score += sum(3 for c in profile.get("preferred_companies", []) if c and contains(job["company"], c))
-            score += sum(2 for loc in profile.get("preferred_locations", []) if loc and contains(job.get("location", ""), loc))
-            results.append({**{k: job.get(k, "") for k in ("uid", "title", "company", "location", "url", "provider", "last_seen")},
-                            "keyword_score": score, "matched_skills": matches,
-                            "application_status": states.get(uid, ""),
-                            "description_available": bool(job.get("description"))})
-        return sorted(results, key=lambda j: (-j["keyword_score"], j["company"], j["title"]))[:limit]
+            results.append({**{k: v for k, v in job.items() if k != "description"},
+                            "description_available": bool(job.get("description")),
+                            "application_status": states.get(uid, "")})
+        results.sort(key=lambda j: (j.get("company", "").lower(), j.get("title", "").lower(), j["uid"]))
+        return results if limit is None else results[:limit]
 
     def assess(self, uid):
         job, profile = self.store.job(uid), self.store.profile()
@@ -305,14 +299,13 @@ class Agent:
             self.store.db.execute("DELETE FROM history")
             self.store.db.commit()
             return "Conversation history cleared. Applications and drafts retained."
-        if command == "/top":
+        if command in ("/top", "/jobs"):
             jobs = self.search(rest.strip())
             if not jobs:
                 return "No matching open roles in the local database. Try broader terms or refresh the scan."
-            text = "Keyword shortlist (not AI fit scores):\n\n"
-            return text + "\n\n".join(f"{i}. {j['title']} — {j['company']}\nID: {j['uid']}\n"
-                    f"Matched skills: {', '.join(j['matched_skills']) or 'none recorded'}\n"
-                    f"Last seen: {j['last_seen']} | {j['provider']}\n{j['url']}" for i, j in enumerate(jobs, 1))
+            text = f"Open monitored roles ({len(jobs)}):\n\n"
+            return text + "\n\n".join(f"{i}. {j['title']} — {j.get('company', '')}\nID: {j['uid']}\n"
+                    f"Last seen: {j.get('last_seen', 'unknown')} | {j.get('provider', '')}\n{j.get('url', '')}" for i, j in enumerate(jobs, 1))
         if command == "/job":
             return json.dumps(self.store.job(rest.strip()), indent=2, ensure_ascii=False)
         if command == "/status":
@@ -328,6 +321,12 @@ class Agent:
             return json.dumps(self.assess(rest.strip()), indent=2, ensure_ascii=False)
         if command == "/digest":
             return digest(self)
+        if command == "/discoveries":
+            state = read_json(ROOT / "data" / "jobs.json", {}).get("web_discovery", {})
+            candidates = state.get("uncertain", [])
+            return ("Unverified web results (not confirmed openings):\n\n" + "\n\n".join(
+                f"{j['title']}\n{j['reason']}\n{j['url']}" for j in candidates)
+                if candidates else "No web results awaiting manual review. Use /digest to check search health.")
         if command.startswith("/"):
             return HELP
         try:
@@ -356,6 +355,7 @@ class Telegram:
         for start in range(0, len(text), 1800):
             self.call("sendMessage", {"chat_id": self.chat, "text": text[start:start + 1800],
                                       "disable_web_page_preview": True})
+            time.sleep(1.1)
 
 
 def process_update(agent, telegram, update):
@@ -378,20 +378,57 @@ def scan(store):
 
 
 def digest(agent):
-    shortlist = agent.search(limit=5)
-    if agent.ai.key:
-        try:
-            results = agent.assess_many(shortlist)
-        except (RuntimeError, ValueError, TypeError, KeyError):
-            return "AI unavailable or free quota reached; here are keyword matches.\n\n" + agent.handle("/top")
-        matches = [{"job": job, "assessment": results[job["uid"]]} for job in shortlist]
-        matches.sort(key=lambda x: -x["assessment"]["score"])
-        return "AI-assessed matches from the top five keyword candidates:\n\n" + "\n\n".join(
-            f"{m['job']['title']} — {m['job']['company']} ({m['assessment']['score']}/100)\n"
-            f"{'; '.join(m['assessment']['evidence'])}\nGaps: {'; '.join(m['assessment']['gaps'])}\n"
-            f"Uncertainty: {'; '.join(m['assessment']['uncertainty'])}\n"
-            f"ID: {m['job']['uid']} | {m['job']['provider']}\n{m['job']['url']}" for m in matches) if matches else "No open matches."
-    return agent.handle("/top")
+    db = read_json(ROOT / "data" / "jobs.json", {})
+    jobs = [j for j in agent.store.jobs().values() if j.get("status") == "Open"]
+    interns = sum(j.get("category") == "Internship" for j in jobs)
+    health = db.get("source_health", {})
+    failed = health.get("failed", [])
+    adzuna = bool(os.getenv("ADZUNA_APP_ID") and os.getenv("ADZUNA_APP_KEY"))
+    web = db.get("web_discovery", {})
+    return (f"Singapore tech openings: {len(jobs)} open monitored roles\n"
+            f"Internships: {interns} | Graduate / entry-level: {len(jobs) - interns}\n"
+            f"Last scan: {db.get('last_scan', 'not yet scanned')}\n"
+            f"Employer feeds: {health.get('succeeded', '?')}/{health.get('total', '?')} successful\n"
+            f"Failed or incomplete feeds: {', '.join(failed) or 'none reported'}\n"
+            f"Adzuna: {'enabled' if adzuna else 'disabled (credentials missing)'}\n"
+            f"Web discovery: {web.get('status', 'disabled')} | last attempt: {web.get('last_attempt', 'never')}\n"
+            f"Web queries: {web.get('queries_succeeded', 0)}/{web.get('queries_total', 0)} successful; "
+            f"pages checked: {web.get('checked_pages', 0)}; page failures: {web.get('page_failures', 0)}\n"
+            f"Unverified web results: {len(web.get('uncertain', []))} (use /discoveries); "
+            f"pages deferred: {len(web.get('pending', []))}\n"
+            "Coverage is limited to configured sources and search results; LinkedIn is not imported. "
+            "Preserved listings from failed feeds may be stale.\n"
+            "All new/reopened roles are queued for alerts, independent of your profile. "
+            "Use /jobs to browse; /assess JOB_ID for optional fit advice.")
+
+
+def notify_openings(bot, telegram, max_batches=20):
+    """Persist each delivered batch; retry remaining events on the next tick."""
+    delivered = set(json.loads(bot.store.setting("opening_events_v1", "[]")))
+    jobs = sorted((j for j in bot.store.jobs().values() if j.get("status") == "Open"),
+                  key=lambda j: (j.get("first_seen", ""), j["uid"]))
+    pending = []
+    for job in jobs:
+        event = json.dumps([job["uid"], job.get("reopened_at") or job.get("first_seen", "")])
+        if event not in delivered:
+            pending.append((event, job))
+    batches, batch, size = [], [], 0
+    for event, job in pending:
+        line = (f"{job.get('event', 'New')}: {job['title']} - {job.get('company', '')}\n"
+                f"{job.get('category', '')} | {job.get('location', '')} | {job.get('provider', '')}\n"
+                f"{job.get('verification', '')}\n"
+                f"ID: {job['uid']}\n{job.get('url', '')}\n")
+        if batch and size + len(line) > 1600:
+            batches.append(batch)
+            batch, size = [], 0
+        batch.append((event, line))
+        size += len(line)
+    if batch:
+        batches.append(batch)
+    for batch in batches[:max_batches]:
+        telegram.send("Singapore tech openings\n\n" + "\n".join(line for _, line in batch))
+        delivered.update(event for event, _ in batch)
+        bot.store.set_setting("opening_events_v1", json.dumps(sorted(delivered)))
 
 
 def serve(agent, interval, notify_digest=False):
@@ -408,6 +445,10 @@ def serve(agent, interval, notify_digest=False):
             except (RuntimeError, ValueError, requests.RequestException):
                 LOG.error("Scan/digest failed; existing results retained. Check configuration and connectivity.")
             next_scan = time.monotonic() + interval * 3600
+        try:
+            notify_openings(agent, telegram)
+        except RuntimeError:
+            LOG.error("Opening alerts failed; remaining events stay queued.")
         offset = int(agent.store.setting("telegram_offset", "0"))
         try:
             updates = telegram.call("getUpdates", {"offset": offset, "timeout": 25, "allowed_updates": ["message"]})
@@ -424,7 +465,7 @@ def main():
     parser.add_argument("message", nargs="?", default="")
     parser.add_argument("--home", type=Path)
     parser.add_argument("--scan-hours", type=float, default=2)
-    parser.add_argument("--notify-digest", action="store_true", help="Send a personalized daily Telegram digest in serve mode")
+    parser.add_argument("--notify-digest", action="store_true", help="Send daily coverage counts in serve mode")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     store = Store(args.home)

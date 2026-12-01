@@ -107,7 +107,7 @@ class CloudTests(unittest.TestCase):
         self.store.set_setting("last_digest", timestamp - 60)
         self.store.set_setting("cloud_notified", "[]")
         bot, telegram = Mock(store=self.store), Mock()
-        with patch.object(cloud, "poll_once"), patch.object(agent, "scan") as scan:
+        with patch.object(cloud, "poll_once"), patch.object(agent, "scan") as scan, patch.object(agent, "notify_openings"):
             cloud.tick(bot, telegram, timestamp)
             scan.assert_not_called()
             telegram.send.assert_not_called()
@@ -126,13 +126,44 @@ class CloudTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "IDs"):
                 bot.assess_many(list(jobs.values()))
 
-    def test_digest_falls_back_without_losing_matches(self):
-        bot = Mock()
-        bot.ai.key = "test"
-        bot.search.return_value = [{"uid": "one"}]
-        bot.assess_many.side_effect = AIUnavailable("quota")
-        bot.handle.return_value = "Keyword matches"
-        self.assertIn("Keyword matches", agent.digest(bot))
+    def test_digest_is_profile_free_and_does_not_call_ai(self):
+        bot = agent.Agent(self.store, self.ai)
+        with patch.object(self.store, "jobs", return_value={}), patch.object(self.ai, "generate_json") as ai:
+            self.assertIn("Coverage is limited", agent.digest(bot))
+            ai.assert_not_called()
+
+    def test_all_openings_retry_and_reopen_without_profile(self):
+        jobs = {str(i): {"uid": str(i), "title": "IT Intern " + "x" * 120,
+                "status": "Open", "first_seen": "day1"} for i in range(45)}
+        bot, telegram = agent.Agent(self.store, self.ai), Mock()
+        with patch.object(self.store, "jobs", return_value=jobs):
+            agent.notify_openings(bot, telegram, max_batches=1)
+            first = len(json.loads(self.store.setting("opening_events_v1")))
+            self.assertGreater(first, 0)
+            self.assertLess(first, 45)
+            telegram.send.side_effect = RuntimeError("offline")
+            with self.assertRaises(RuntimeError):
+                agent.notify_openings(bot, telegram)
+            self.assertEqual(len(json.loads(self.store.setting("opening_events_v1"))), first)
+            telegram.send.side_effect = None
+            agent.notify_openings(bot, telegram)
+            self.assertEqual(len(json.loads(self.store.setting("opening_events_v1"))), 45)
+            telegram.send.reset_mock()
+            agent.notify_openings(bot, telegram)
+            telegram.send.assert_not_called()
+            jobs["0"]["reopened_at"] = "day2"
+            agent.notify_openings(bot, telegram)
+            telegram.send.assert_called_once()
+
+    def test_digest_day_still_delivers_all_alerts(self):
+        bot = agent.Agent(self.store, self.ai)
+        telegram = Mock()
+        telegram.call.return_value = []
+        with patch.object(agent, "scan"), patch.object(agent, "digest", return_value="Coverage"), \
+             patch.object(agent, "notify_openings") as notify:
+            cloud.tick(bot, telegram, 200000)
+            telegram.send.assert_called_once_with("Coverage")
+            notify.assert_called_once_with(bot, telegram)
 
     def test_invalid_native_response_and_network_errors_are_redacted(self):
         with patch("gemini_provider.requests.post") as post:

@@ -104,29 +104,18 @@ def tick(bot, telegram, clock=None):
     except RuntimeError:
         logging.warning("Telegram poll failed; unacknowledged updates will be retried.")
     last_scan = float(bot.store.setting("cloud_scan_at", "0"))
-    scanned = False
     if timestamp - last_scan >= 7200:
         try:
             agent.scan(bot.store)
             bot.store.set_setting("cloud_scan_at", timestamp)
-            scanned = True
         except (RuntimeError, ValueError, requests.RequestException):
             logging.warning("Job scan failed; preserving prior listings and retrying next run.")
     last_digest = float(bot.store.setting("last_digest", "0"))
     if timestamp - last_digest >= 86400:
         telegram.send(agent.digest(bot))
         bot.store.set_setting("last_digest", timestamp)
-    elif scanned:
-        # Free keyword notifications between daily AI digests.
-        notified = set(json.loads(bot.store.setting("cloud_notified", "[]")))
-        matches = [j for j in bot.search(limit=20) if j["uid"] not in notified]
-        if matches:
-            telegram.send("New shortlist entries (keyword matching):\n\n" + "\n\n".join(
-                f"{j['title']} — {j['company']} | {j['provider']}\nID: {j['uid']}\n{j['url']}" for j in matches[:5]))
-            notified.update(j["uid"] for j in matches[:5])
-            bot.store.set_setting("cloud_notified", json.dumps(sorted(notified)))
-    if not bot.store.setting("cloud_notified"):
-        bot.store.set_setting("cloud_notified", json.dumps([j["uid"] for j in bot.search(limit=20)]))
+    # Drain the queue every run, including digest days and runs without a scan.
+    agent.notify_openings(bot, telegram)
 
 
 def run():
@@ -138,9 +127,9 @@ def run():
     marker = ROOT / "data" / "agent-state.initialized"
     if marker.exists() and not state_path.exists():
         raise ValueError("Encrypted state is missing; restore it from Git rather than silently resetting applications")
-    profile = json.loads(os.getenv("AGENT_PROFILE_JSON", "{}"))
-    if not isinstance(profile, dict) or not profile:
-        raise ValueError("Set AGENT_PROFILE_JSON to a structured career profile")
+    profile = json.loads(os.getenv("AGENT_PROFILE_JSON") or "{}")
+    if not isinstance(profile, dict):
+        raise ValueError("AGENT_PROFILE_JSON must be a JSON object when supplied")
     store = agent.Store()
     try:
         restore(store, state_path, cipher)

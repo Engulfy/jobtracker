@@ -52,12 +52,15 @@ class AgentTests(unittest.TestCase):
         self.store.db.close()
         self.temp.cleanup()
 
-    def test_personalized_ranking_and_token_boundaries(self):
-        results = self.agent.search()
-        self.assertEqual([r["uid"] for r in results], ["one", "two"])
-        self.assertEqual(results[0]["matched_skills"], ["Python"])
-        self.assertEqual(results[1]["matched_skills"], ["Java"])
+    def test_discovery_ignores_profile_and_has_no_default_limit(self):
+        tracker.atomic_json(self.store.home / "profile.json", {
+            "skills": ["Rust"], "excluded_keywords": ["Engineer"], "preferred_companies": ["Other"]})
+        self.assertEqual([r["uid"] for r in self.agent.search()], ["one", "two"])
         self.assertFalse(agent.contains("JavaScript", "Java"))
+        for i in range(30):
+            self.jobs[str(i)] = {"uid": str(i), "title": "IT Intern", "status": "Open"}
+        self.assertEqual(len(self.agent.search()), 32)
+        self.assertIn("32", self.agent.handle("/jobs"))
 
     def test_filter_and_hide_persist(self):
         self.agent.handle("/status one hidden no longer interested")
@@ -109,7 +112,7 @@ class AgentTests(unittest.TestCase):
     def test_profile_validation(self):
         tracker.atomic_json(self.store.home / "profile.json", {"skills": "Python"})
         with self.assertRaisesRegex(ValueError, "list of strings"):
-            self.agent.search()
+            self.store.profile()
 
     def test_telegram_authorization_and_restart_offset(self):
         telegram = Mock(chat="123")

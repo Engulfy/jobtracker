@@ -1,25 +1,8 @@
 {
   "dashboard_url": "",
-  "max_alerts_per_scan": 30,
-  "priority_keywords": [
-    "software",
-    "backend",
-    "site reliability",
-    "sre",
-    "platform",
-    "cloud",
-    "security",
-    "infrastructure",
-    "devops",
-    "machine learning",
-    "ai",
-    "data engineer"
-  ],
-  "priority_companies": [
-    "Palantir",
-    "Airwallex",
-    "CSIT"
-  ],
+  "max_alerts_per_scan": 200,
+  "priority_keywords": [],
+  "priority_companies": [],
   "sources": [
     {
       "type": "lever",
@@ -389,7 +372,19 @@
     "IT support graduate",
     "QA engineer intern",
     "product management intern",
-    "embedded engineer graduate"
+    "embedded engineer graduate",
+    "technology intern",
+    "IT intern",
+    "technology graduate programme",
+    "software testing intern",
+    "network intern",
+    "hardware intern",
+    "semiconductor graduate",
+    "UX design intern",
+    "business intelligence intern",
+    "technical support intern",
+    "technology apprentice",
+    "information systems graduate"
   ],
   "summary_interval_hours": 24,
   "adzuna_companies": [
@@ -437,5 +432,30 @@
     "OCBC",
     "UOB",
     "Standard Chartered"
-  ]
+  ],
+  "web_discovery": {
+    "enabled": true,
+    "provider": "auto",
+    "interval_hours": 24,
+    "max_pages": 80,
+    "max_seconds": 300,
+    "queries": [
+      "Singapore software engineer internship careers",
+      "Singapore software engineer graduate entry level careers",
+      "Singapore frontend backend mobile developer intern graduate jobs",
+      "Singapore data analyst data engineer internship graduate jobs",
+      "Singapore machine learning AI research internship graduate jobs",
+      "Singapore cybersecurity security internship graduate careers",
+      "Singapore cloud devops infrastructure network intern graduate jobs",
+      "Singapore QA software testing automation internship graduate jobs",
+      "Singapore hardware embedded firmware semiconductor intern graduate jobs",
+      "Singapore product management UX design technology internship graduate jobs",
+      "Singapore IT support systems technology graduate programme jobs",
+      "Singapore quantitative developer researcher internship graduate jobs",
+      "Singapore startup technology internship graduate careers",
+      "Singapore government technology internship graduate programme",
+      "site:mycareersfuture.gov.sg software intern graduate",
+      "site:sg.jobstreet.com technology internship graduate Singapore"
+    ]
+  }
 }

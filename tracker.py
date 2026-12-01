@@ -20,6 +20,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from job_sources import fetch_amazon, fetch_google, fetch_workday, fetch_recruitee
+from web_discovery import discover, canonical_url
 
 ROOT = Path(__file__).resolve().parent
 LOGGER = logging.getLogger("sg-jobs")
@@ -293,16 +294,32 @@ def dedupe_run(rows: list[dict]) -> list[dict]:
     represent separate application cycles. Repeated IDs are always removed.
     """
     unique: dict[str, dict] = {}
-    for j in sorted(rows, key=lambda x: x.get("provider") == "Adzuna"):
+    for j in sorted(rows, key=lambda x: {"Adzuna": 1, "Web discovery": 2}.get(x.get("provider"), 0)):
         unique.setdefault(j["uid"], j)
     direct_signatures = set()
     def signature(j: dict) -> tuple[str, str]:
         company = re.sub(r"\b(?:pte|ltd|limited|inc|technologies|technology|corp|corporation)\b", "", j["company"], flags=re.I)
         return re.sub(r"[^a-z0-9]", "", company.lower()), re.sub(r"[^a-z0-9]", "", j["title"].lower())
     for job in unique.values():
-        if job["provider"] != "Adzuna":
+        if job["provider"] not in ("Adzuna", "Web discovery"):
             direct_signatures.add(signature(job))
-    return [job for job in unique.values() if job["provider"] != "Adzuna" or signature(job) not in direct_signatures]
+    preferred_urls = set()
+    preferred_signatures = set()
+    kept = []
+    for job in unique.values():
+        try:
+            url = canonical_url(job["url"]) if job.get("url") else ""
+        except ValueError:
+            url = ""
+        if job["provider"] == "Web discovery" and (signature(job) in preferred_signatures or url in preferred_urls):
+            continue
+        if job["provider"] == "Adzuna" and signature(job) in direct_signatures:
+            continue
+        kept.append(job)
+        if job["provider"] != "Web discovery" and url:
+            preferred_urls.add(url)
+            preferred_signatures.add(signature(job))
+    return kept
 
 
 def load_state(path: Path) -> dict:
@@ -345,7 +362,7 @@ def reconcile(db: dict, fetched: list[dict], succeeded: set[str], now: str, conf
             if job["missing_scans"] >= 2:
                 job["status"] = "Closed"
                 job["closed_at"] = now
-        elif job.get("provider") == "Adzuna" and job.get("status") == "Open":
+        elif job.get("provider") in ("Adzuna", "Web discovery") and job.get("status") == "Open":
             last = datetime.fromisoformat(job["last_seen"])
             if datetime.fromisoformat(now) - last >= timedelta(days=14):
                 job["status"] = "Unverified"
@@ -381,26 +398,9 @@ def alert_jobs(session: requests.Session, db: dict, config: dict, notify: bool) 
     active.sort(key=lambda x: (-x.get("score", 0), x["company"], x["title"]))
     dashboard = config.get("dashboard_url", "").strip()
     suffix = f'\n<a href="{escape(dashboard, quote=True)}">View all jobs on dashboard</a>' if dashboard.startswith("https://") else "\nView the dashboard / CSV in the repository."
-    if not db.get("initial_digest_sent"):
-        header = f"<b>🇸🇬 Initial Singapore tech jobs scan</b>\nFound {len(active)} matching openings. Some top matches:\n\n"
-        top_lines = []
-        for job in active[:15]:
-            line = job_line(job)
-            if len(header) + len("\n".join(top_lines)) + len(line) + len(suffix) >= 3900:
-                break
-            top_lines.append(line)
-        msg = header + "\n".join(top_lines) + suffix
-        telegram_message(session, token, chat_id, msg)
-        db["initial_digest_sent"] = True
-        db["last_summary_at"] = db.get("last_scan") or datetime.now(UTC).isoformat(timespec="seconds")
-        for j in db["jobs"].values():
-            j["notified"] = True
-        LOGGER.info("Initial digest delivered")
-        return
-
     pending = [j for j in active if not j.get("notified")]
     pending.sort(key=lambda x: (-x.get("score", 0), x["first_seen"]))
-    pending = pending[:config.get("max_alerts_per_scan", 30)]
+    pending = pending[:config.get("max_alerts_per_scan", 200)]
     for start in range(0, len(pending), 8):
         batch = pending[start:start + 8]
         msg = f"<b>🆕 {len(batch)} Singapore tech job opening(s) discovered</b>\n\n"
@@ -410,6 +410,7 @@ def alert_jobs(session: requests.Session, db: dict, config: dict, notify: bool) 
         for j in batch:
             j["notified"] = True
         time.sleep(0.5)
+    db["initial_digest_sent"] = True
     if pending:
         LOGGER.info("Delivered %d new/reopened job alerts", len(pending))
     now = datetime.fromisoformat(db.get("last_scan") or datetime.now(UTC).isoformat())
@@ -425,6 +426,10 @@ def alert_jobs(session: requests.Session, db: dict, config: dict, notify: bool) 
                    f"Employer feeds checked successfully: {health.get('succeeded', '?')}/{health.get('total', '?')}.\n")
         if health.get("failed"):
             message += "Some feeds failed; existing listings were preserved.\n"
+        web = db.get("web_discovery", {})
+        message += (f"Web discovery: {escape(web.get('status', 'disabled'))}; "
+                    f"{web.get('queries_succeeded', 0)}/{web.get('queries_total', 0)} queries successful; "
+                    f"{len(web.get('uncertain', []))} results need manual review.\n")
         telegram_message(session, token, chat_id, message + suffix)
         db["last_summary_at"] = now.isoformat(timespec="seconds")
 
@@ -440,9 +445,11 @@ def write_exports(db: dict) -> None:
     records = list(db["jobs"].values())
     records.sort(key=lambda j: (j.get("status") != "Open", -j.get("score", 0), j.get("company", "")))
     public_fields = ["uid", "company", "title", "location", "category", "provider", "url", "posted_at",
-                     "updated_at", "first_seen", "last_seen", "status", "score"]
+                     "updated_at", "first_seen", "last_seen", "status", "score", "verification",
+                     "verified_at", "valid_through"]
     public = [{k: j.get(k, "") for k in public_fields} for j in records]
     atomic_json(ROOT / "docs" / "jobs.json", {"last_scan": db.get("last_scan", ""), "jobs": public})
+    atomic_json(ROOT / "docs" / "web-discovery.json", db.get("web_discovery", {"status": "disabled"}))
     csv_path = ROOT / "docs" / "jobs.csv"
     with csv_path.open("w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=public_fields)
@@ -479,9 +486,29 @@ def run(config: dict, notify: bool) -> None:
                 fetched.append(job)
     else:
         LOGGER.info("Adzuna optional search is not configured")
+    # Discovery uses no automatic retries/backoff so blocked search engines cannot
+    # consume the workflow's time budget or repeatedly hit third-party pages.
+    with requests.Session() as web_session:
+        web_session.headers.update(HEADERS)
+        fetched.extend(discover(web_session, config, db, now, eligible))
     if not succeeded and not fetched:
-        raise RuntimeError("No job sources returned data successfully. State unchanged; see source warnings above.")
+        # Retain discovery diagnostics even when every upstream source is down.
+        # Existing listing timestamps/statuses are not inferred from failed feeds.
+        db["source_health"] = {"succeeded": 0, "total": len(config["sources"]),
+                               "failed": [f"{s['type']}:{s['slug'].lower()}" for s in config["sources"]]}
+        atomic_json(ROOT / "data" / "jobs.json", db)
+        write_exports(db)
+        raise RuntimeError("No job sources returned data successfully. Existing listings retained; see source health.")
     fetched = dedupe_run(fetched)
+    # Prefer known direct feeds even when they temporarily failed this scan.
+    known_direct = [j for j in db["jobs"].values() if j.get("status") == "Open"
+                    and j.get("provider") not in ("Web discovery", "Adzuna")]
+    allowed = {j["uid"] for j in dedupe_run(known_direct + fetched)}
+    fetched = [j for j in fetched if j["uid"] in allowed]
+    for old in db["jobs"].values():
+        if old.get("provider") == "Web discovery" and old.get("status") == "Open":
+            if old["uid"] not in {j["uid"] for j in dedupe_run(known_direct + fetched + [old])}:
+                old.update(status="Closed", closed_at=now)
     # Optional private cache for the agent; never included in public exports.
     if os.getenv("JOB_AGENT_CACHE") == "1":
         cache_path = Path(os.getenv("JOB_AGENT_HOME", str(ROOT / "private"))) / "descriptions.json"

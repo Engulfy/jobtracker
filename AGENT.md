@@ -21,18 +21,17 @@ The local `serve` command remains available but is not needed for cloud hosting.
 
    `keygen` writes `private/cloud-key.txt` and refuses to overwrite it. Keep a secure
    backup: losing this key means losing access to the encrypted cloud history.
-3. Edit `private/profile.json`. Put your skills, education, experience, preferences,
-   graduation date and work eligibility there. Use structured career facts; omit
-   contact details, identity numbers, addresses and other sensitive information.
-   Keep `profile.example.json` as a blank public template.
+3. A profile is optional. Add structured career facts to `private/profile.json`
+   only if you want on-demand `/assess` or `/draft`. Discovery and alerts never
+   use portfolio, skills, preferences or excluded profile keywords.
 4. In your **public** GitHub repository, open **Settings > Secrets and variables >
    Actions > Secrets**. Add:
 
    | Secret | Contents |
    | --- | --- |
-   | `GEMINI_API_KEY` | The free-tier project API key |
+   | `GEMINI_API_KEY` | Optional, for AI chat, `/assess` and `/draft` |
    | `AGENT_STATE_KEY` | Contents of `private/cloud-key.txt` |
-   | `AGENT_PROFILE_JSON` | Contents of `private/profile.json` |
+   | `AGENT_PROFILE_JSON` | Optional structured career profile |
    | `TELEGRAM_BOT_TOKEN` | Existing Telegram bot token |
    | `TELEGRAM_CHAT_ID` | Your private chat ID, not a group ID |
 
@@ -44,7 +43,7 @@ The local `serve` command remains available but is not needed for cloud hosting.
    alerts. Optionally set `GEMINI_MODEL`; the default is `gemini-3.5-flash-lite`.
    Check that any replacement model is supported on your project's free tier.
 6. Commit and push the implementation files, then open **Actions > Free cloud job
-   agent > Run workflow**. It must be on your default branch for scheduling.
+   agent > Run workflow**. It must be on your default branch for scheduling. The first updated run queues all currently open roles, so expect an initial backlog of alerts.
    Allow Actions **Read and write permissions** under repository Actions settings
    if the workflow cannot push state. Branch rules may also need to allow the bot.
 7. Check that the run succeeds and `data/agent-state.enc` appears in the repository.
@@ -71,11 +70,18 @@ configure GitHub or activate the hosted agent.
   GitHub can delay scheduled runs; replies are periodic rather than instant.
 - Employer feeds are scanned when at least two hours have passed since the last
   successful cloud scan. Failed scans preserve listings and retry next run.
-- A daily digest compares the top five keyword candidates with your profile.
-  It batches uncached assessments into one Gemini request and ranks their scores.
-- Between digests, newly entering shortlist candidates get keyword alerts, up to
-  five per successful scan. These are shortlist notifications, not a promise to
-  alert on every newly posted or reopened role.
+- Every open qualifying role is queued on first activation, including existing listings.
+  Subsequent alerts include newly discovered and reopened roles. No profile ranking
+  or shortlist limit applies. Messages are batched, with up to 20 batches per run;
+  remaining events stay queued and are retried every run, even without a fresh scan.
+- Each successful batch is recorded in encrypted state. Failed sends remain pending.
+  A crash after delivery but before state persistence can cause duplicate messages.
+- Daily digests show opening counts, source failures and coverage gaps without AI.
+- A daily public-web pass searches beyond the employer list and checks individual
+  job pages before adding roles. `/discoveries` lists uncertain results separately.
+  Free search endpoints can block automation; failures are visible in `/digest`.
+  See [WEB_DISCOVERY.md](WEB_DISCOVERY.md) for limits and optional API configuration.
+- Add optional `ADZUNA_APP_ID` and `ADZUNA_APP_KEY` secrets to enable broader searches.
 - At most ten queued Telegram updates are processed in one run. Other messages
   remain queued. Telegram generally retains updates for no longer than 24 hours,
   so a prolonged hosting outage may lose unanswered messages.
@@ -97,10 +103,11 @@ Free services have no uptime or capacity guarantee.
 ## Telegram commands
 
 ```text
-/top backend
+/jobs backend
 /job JOB_ID
 /assess JOB_ID
 /digest
+/discoveries
 /status JOB_ID shortlisted
 /status JOB_ID applied Applied through the employer website
 /status JOB_ID interviewing
@@ -117,12 +124,11 @@ cached details, assess fit, and read your application pipeline. Status updates a
 draft creation require `/status` and `/draft` commands so untrusted job descriptions
 cannot authorize writes. Applications are never automatically submitted.
 
-When AI is unavailable, natural-language chat and daily digests return keyword
-matches. `/assess` and `/draft` report unavailable instead of inventing results.
+When AI is unavailable, natural-language chat falls back to the open-role list.
+Daily digests and automatic alerts do not use AI. `/assess` and `/draft` report unavailable instead of inventing results.
 `/top`, `/job`, `/applications`, `/status`, and `/forget` work without AI.
 
-AI scores are judgments of evidenced fit, not hiring probabilities. The digest
-assesses the shortlist rather than every job. Missing descriptions and unknown
+AI scores are optional judgments of evidenced fit, not hiring probabilities. Missing descriptions and unknown
 eligibility should be reported as uncertainties. Existing tracker eligibility rules
 still control which early-career Singapore jobs enter the database. Always check
 last-seen dates and employer application pages.

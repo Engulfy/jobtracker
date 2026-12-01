@@ -2,7 +2,7 @@
 
 The tracker has 62 direct employer boards covering 61 employers. It monitors Singapore technical and quantitative internships and graduate / entry-level roles. Direct coverage does not imply that matching openings exist today.
 
-Your complete 63-company target list and supplied career links are in [EMPLOYERS.md](EMPLOYERS.md), with machine-readable entries in [employers.json](employers.json). Of those employers, 41 have direct monitoring and 22 currently depend on optional Adzuna searches.
+Your complete 63-company target list and supplied career links are in [EMPLOYERS.md](EMPLOYERS.md), with machine-readable entries in [employers.json](employers.json). Of those employers, 41 have direct monitoring and 22 lack direct monitoring and can only be found through optional Adzuna or public-web searches.
 
 ## Direct employer monitoring
 
@@ -34,3 +34,11 @@ See [LINKEDIN.md](LINKEDIN.md) for Singapore search links and native daily alert
 ## Schedule
 
 Scans run every two hours, with new/reopened job alerts and a periodic summary every 24 hours. GitHub may delay runs. Push local changes to the default branch and run the workflow once to activate them.
+
+## Delivery behavior
+
+The cloud agent queues every open qualifying role on first activation and every new or reopened role afterward, independently of any profile. Up to 20 message batches are delivered each run; remaining alerts stay pending. Daily digests report feed failures and coverage gaps. AI fit assessment is optional. The standalone tracker also keeps unsent initial roles pending.
+
+## Daily public-web discovery
+
+Enabled by default, with 16 broad Singapore internship and graduate queries, independent of employer targets and profile facts. Individual pages with a single qualifying JobPosting enter the normal alert queue after checks. Uncertain pages are kept in `docs/web-discovery.json` and `/discoveries`, not promoted to confirmed openings. Free search endpoints may be blocked or return irrelevant results; daily summaries report degraded coverage. See [WEB_DISCOVERY.md](WEB_DISCOVERY.md).
