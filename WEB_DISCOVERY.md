@@ -6,7 +6,7 @@ attempt. No portfolio, profile, AI model or Gemini allowance is involved.
 
 ## Search and verification
 
-`config.json` contains 16 broad queries covering Singapore software, mobile, data,
+`config.json` contains five LinkedIn public-job-page queries followed by 16 broad queries covering Singapore software, mobile, data,
 AI, security, infrastructure, QA, hardware, product, design, IT and quantitative
 internships and graduate roles, plus startup, government and job-board searches.
 Queries are not restricted to the employer target list. These are search-engine
@@ -75,7 +75,7 @@ Search API connector is included. It is never an automatic fallback.
 3. Set `web_discovery.provider` to `brave` in `config.json`.
 
 The connector makes at most one API request per configured query per daily pass
-(16 with the default query list), with no automatic retries or paid fallback.
+(21 with the default query list), with no automatic retries or paid fallback.
 Simply adding a key while the provider remains `auto` does not use the API.
 Authentication follows the
 [official Brave Search API documentation](https://api-dashboard.search.brave.com/app/documentation/web-search/get-started).

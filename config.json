@@ -440,6 +440,11 @@
     "max_pages": 80,
     "max_seconds": 300,
     "queries": [
+      "site:linkedin.com/jobs/view Singapore software engineer internship graduate junior",
+      "site:linkedin.com/jobs/view Singapore data analyst data engineer machine learning intern graduate",
+      "site:linkedin.com/jobs/view Singapore cybersecurity cloud devops network intern graduate",
+      "site:linkedin.com/jobs/view Singapore hardware embedded semiconductor QA intern graduate",
+      "site:linkedin.com/jobs/view Singapore product management UX design IT support internship graduate",
       "Singapore software engineer internship careers",
       "Singapore software engineer graduate entry level careers",
       "Singapore frontend backend mobile developer intern graduate jobs",

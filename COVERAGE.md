@@ -29,7 +29,7 @@ Adzuna coverage is incomplete, employer names may differ, and truncated descript
 
 ## LinkedIn Jobs
 
-See [LINKEDIN.md](LINKEDIN.md) for Singapore search links and native daily alerts. These alerts arrive through LinkedIn/email and are not imported into this bot.
+Daily web discovery includes targeted searches for public LinkedIn job pages. Only pages passing normal verification and eligibility checks enter bot alerts; coverage is incomplete. See [LINKEDIN.md](LINKEDIN.md) for details and supplementary native alerts, which remain separate from this bot.
 
 ## Schedule
 

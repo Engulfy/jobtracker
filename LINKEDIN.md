@@ -1,6 +1,16 @@
 # LinkedIn Jobs as a complementary source
 
-The tracker currently has no LinkedIn Jobs ingestion connector. The links below open searches in your LinkedIn account. Their saved alerts are separate from Telegram alerts.
+The tracker includes five daily search-engine queries targeting public LinkedIn
+`linkedin.com/jobs/view` pages for Singapore early-career tech roles. These run
+before the broader web queries within the existing discovery time and page budgets.
+Public pages that pass the normal JobPosting verification and eligibility checks
+enter the regular Telegram alert queue. Blocked pages or missing job facts are
+kept for manual review in `docs/web-discovery.json` and `/discoveries`.
+
+This is best-effort public-web discovery, not a direct LinkedIn API integration
+or a complete scan of LinkedIn Jobs. No login or access-control bypass is used.
+The links below open searches in your LinkedIn account. Their saved alerts remain
+separate from Telegram alerts and can supplement the bot's incomplete coverage.
 
 | Search | Link |
 | --- | --- |

@@ -396,7 +396,8 @@ def digest(agent):
             f"pages checked: {web.get('checked_pages', 0)}; page failures: {web.get('page_failures', 0)}\n"
             f"Unverified web results: {len(web.get('uncertain', []))} (use /discoveries); "
             f"pages deferred: {len(web.get('pending', []))}\n"
-            "Coverage is limited to configured sources and search results; LinkedIn is not imported. "
+            "Coverage is limited to configured sources and search results; LinkedIn public job pages "
+            "are searched through web discovery, with incomplete coverage. "
             "Preserved listings from failed feeds may be stale.\n"
             "All new/reopened roles are queued for alerts, independent of your profile. "
             "Use /jobs to browse; /assess JOB_ID for optional fit advice.")
