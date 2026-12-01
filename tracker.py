@@ -14,9 +14,11 @@ import os
 from pathlib import Path
 import re
 import time
+import traceback
 from typing import Any
 
 import requests
+from health import observe
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from job_sources import fetch_amazon, fetch_google, fetch_workday, fetch_recruitee
@@ -473,11 +475,20 @@ def run(config: dict, notify: bool) -> None:
             # A suddenly empty board likely means a temporary broken response; don't close jobs.
             if not rows and any(j.get("source") == key and j.get("status") == "Open" for j in db["jobs"].values()):
                 LOGGER.warning("Empty response for %s; preserving previous statuses", key)
+                observe(db, key, now, False, error='unexpected_empty')
             else:
                 succeeded.add(key)
+                observe(db, key, now, True, len(rows))
             fetched.extend([j for j in rows if eligible(j) and str(j.get("url", "")).startswith(("https://", "http://"))])
             LOGGER.info("%s: %d raw openings", key, len(rows))
         except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+            response = getattr(exc, 'response', None)
+            error = 'http_' + str(response.status_code) if response is not None else type(exc).__name__
+            observe(db, key, now, False, error=error)
+            db['maintenance_health'][key]['trace'] = [
+                {'file': Path(frame.filename).name, 'function': frame.name, 'line': frame.lineno}
+                for frame in traceback.extract_tb(exc.__traceback__)
+                if Path(frame.filename).name in ('tracker.py', 'job_sources.py', 'web_discovery.py')]
             LOGGER.warning("Failed source %s; preserving old results: %s", key, exc)
         time.sleep(0.25)
     if os.getenv("ADZUNA_APP_ID") and os.getenv("ADZUNA_APP_KEY"):
@@ -490,7 +501,13 @@ def run(config: dict, notify: bool) -> None:
     # consume the workflow's time budget or repeatedly hit third-party pages.
     with requests.Session() as web_session:
         web_session.headers.update(HEADERS)
+        previous_web_attempt = db.get('web_discovery', {}).get('last_attempt')
         fetched.extend(discover(web_session, config, db, now, eligible))
+        web_state = db.get('web_discovery', {})
+        if web_state.get('last_attempt') and web_state.get('last_attempt') != previous_web_attempt:
+            observe(db, 'web:discovery', now, web_state.get('status') == 'ok',
+                    web_state.get('matched', 0),
+                    '' if web_state.get('status') == 'ok' else 'web_discovery_degraded')
     if not succeeded and not fetched:
         # Retain discovery diagnostics even when every upstream source is down.
         # Existing listing timestamps/statuses are not inferred from failed feeds.

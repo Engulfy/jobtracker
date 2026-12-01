@@ -1,5 +1,7 @@
 # Singapore Tech Job Tracker 🇸🇬
 
+Live AI research and automated draft repair PRs: see [agent setup](AGENTS_SETUP.md).
+
 **Free cloud AI agent:** See [AGENT.md](AGENT.md) for profile-independent opening alerts, optional Gemini assessments,
 Telegram conversations, application tracking, and private cover letter drafts on
 GitHub Actions. Your laptop can be off. Start with `python agent.py init` and follow

@@ -33,7 +33,9 @@ The local `serve` command remains available but is not needed for cloud hosting.
    | `AGENT_STATE_KEY` | Contents of `private/cloud-key.txt` |
    | `AGENT_PROFILE_JSON` | Optional structured career profile |
    | `TELEGRAM_BOT_TOKEN` | Existing Telegram bot token |
-   | `TELEGRAM_CHAT_ID` | Your private chat ID, not a group ID |
+   | `TELEGRAM_CHAT_ID` | Legacy alert destination; can remain your channel username |
+   | `TELEGRAM_CHANNEL_ID` | Optional explicit channel alert destination; overrides `TELEGRAM_CHAT_ID` |
+   | `TELEGRAM_OWNER_CHAT_ID` | Your numeric private chat ID, for private commands when alerts go to a channel |
 
    Send `/start` to the bot first. See README.md for creating a bot and finding
    your chat ID. Secrets belong in GitHub's secret store, never in config.json,

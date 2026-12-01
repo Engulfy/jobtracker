@@ -15,6 +15,7 @@ import time
 
 import requests
 import tracker
+from research import Research
 from gemini_provider import Gemini, AIUnavailable
 
 ROOT = Path(__file__).resolve().parent
@@ -29,6 +30,7 @@ HELP = """Job agent commands:
 /assess JOB_ID - AI fit assessment
 /digest - coverage and opening counts
 /discoveries - uncertain web results for manual review
+/research REQUEST - bounded live web research, including public LinkedIn leads
 /forget - clear conversation history
 /help - show this help
 You can also ask naturally: Why does the second role fit me?
@@ -153,6 +155,12 @@ TOOLS = [
     tool("set_status", "Update status only when explicitly requested by the user.",
          {"uid": STRING, "status": {"type": "string", "enum": list(STATUSES)}, "notes": STRING}),
     tool("draft_application", "Save a cover letter draft only when requested; never submit it.", {"uid": STRING}),
+]
+
+RESEARCH_TOOLS = [
+    tool("search_web", "Discover public Singapore early-career job links. Use focused queries, including site:linkedin.com/jobs/view or employer domains. Results are unverified.", {"query": STRING}),
+    tool("verify_candidate", "Fetch and verify an exact URL returned by search_web. Required before treating a lead as a verified job.", {"url": STRING}),
+    tool("get_source_health", "Read current scan health to investigate coverage gaps.", {}),
 ]
 
 GROUNDING = """You are a personal Singapore early-career job-search assistant.
@@ -290,6 +298,55 @@ class Agent:
                               "output": json.dumps(result)})
         raise RuntimeError("Agent reached its turn limit; try a narrower request")
 
+    def research(self, message):
+        if not message.strip():
+            return 'Usage: /research Singapore cybersecurity internships'
+        research = Research(read_json(ROOT / 'config.json', {}), tracker.eligible)
+        items = [{'role': 'user', 'content': message[:2000]}]
+        instruction = GROUNDING + '\nResearch live public jobs. Use focused searches, then verify promising URLs. ' \
+            'Find employer pages for LinkedIn leads when possible. Maximum five searches and ten checks. ' \
+            'No application changes or notifications. Finish after sufficient evidence.'
+        calls = 0
+        stopped = ''
+        try:
+            for _ in range(5):
+                research.check_budget()
+                response = self.ai.response(items, instruction, RESEARCH_TOOLS)
+                output = response.get('output', [])
+                items.extend(output)
+                functions = [i for i in output if i.get('type') == 'function_call']
+                if not functions:
+                    break
+                for call in functions:
+                    calls += 1
+                    if calls > 16:
+                        raise ValueError('Research tool budget reached')
+                    try:
+                        args = json.loads(call['arguments'])
+                        if call['name'] == 'get_source_health':
+                            result = read_json(ROOT / 'data/jobs.json', {}).get('source_health', {})
+                        elif call['name'] in ('search_web', 'verify_candidate'):
+                            result = getattr(research, call['name'])(**args)
+                        else:
+                            result = {'error': 'Unknown research tool'}
+                    except (ValueError, TypeError, KeyError):
+                        result = {'error': 'Invalid tool arguments or research budget reached'}
+                    items.append({'type': 'function_call_output', 'call_id': call['call_id'],
+                                  'output': json.dumps(result)})
+        except (RuntimeError, ValueError):
+            stopped = '\n\nResearch stopped: AI unavailable or budget reached. Partial evidence is shown.'
+        finally:
+            research.close()
+        # Keep verified candidates for the next scheduled verification pass, never announce model prose.
+        queued = json.loads(self.store.setting('research_candidates', '[]'))
+        urls = {r['url'] for r in queued}
+        for row in research.verified.values():
+            if row['url'] not in urls:
+                queued.append({'url': row['url'], 'title': row['title']})
+                urls.add(row['url'])
+        self.store.set_setting('research_candidates', json.dumps(queued[-100:]))
+        return research.report() + stopped
+
     def handle(self, message):
         command, _, rest = message.strip().partition(" ")
         command = command.split("@")[0].lower()
@@ -327,6 +384,8 @@ class Agent:
             return ("Unverified web results (not confirmed openings):\n\n" + "\n\n".join(
                 f"{j['title']}\n{j['reason']}\n{j['url']}" for j in candidates)
                 if candidates else "No web results awaiting manual review. Use /digest to check search health.")
+        if command == '/research':
+            return self.research(rest)
         if command.startswith("/"):
             return HELP
         try:
@@ -337,7 +396,8 @@ class Agent:
 
 class Telegram:
     def __init__(self):
-        self.token, self.chat = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
+        self.token = os.getenv("TELEGRAM_BOT_TOKEN")
+        self.chat = os.getenv("TELEGRAM_CHANNEL_ID") or os.getenv("TELEGRAM_CHAT_ID")
         if not self.token or not self.chat:
             raise ValueError("Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID")
 
@@ -350,10 +410,10 @@ class Telegram:
             raise RuntimeError(f"Telegram {method} failed (HTTP {response.status_code})")
         return response.json()["result"]
 
-    def send(self, text):
+    def send(self, text, chat_id=None):
         # Plain text avoids HTML/Markdown injection and broken formatting.
         for start in range(0, len(text), 1800):
-            self.call("sendMessage", {"chat_id": self.chat, "text": text[start:start + 1800],
+            self.call("sendMessage", {"chat_id": chat_id or self.chat, "text": text[start:start + 1800],
                                       "disable_web_page_preview": True})
             time.sleep(1.1)
 
@@ -362,19 +422,32 @@ def process_update(agent, telegram, update):
     message = update.get("message", {})
     chat = message.get("chat", {})
     # Authorization is enforced before invoking the agent, not by the model.
-    if str(chat.get("id")) == str(telegram.chat) and chat.get("type") == "private" and message.get("text"):
+    owner = os.getenv('TELEGRAM_OWNER_CHAT_ID') or telegram.chat
+    if str(chat.get("id")) == str(owner) and chat.get("type") == "private" and message.get("text"):
         try:
             answer = agent.handle(message["text"])
         except (RuntimeError, ValueError, TypeError, KeyError):
             answer = "AI request unavailable or command invalid. /top and /applications still work; /help lists commands."
-        telegram.send(answer)
+        if os.getenv('TELEGRAM_OWNER_CHAT_ID'):
+            telegram.send(answer, chat_id=owner)
+        else:
+            telegram.send(answer)
     agent.store.set_setting("telegram_offset", update["update_id"] + 1)
 
 
 def scan(store):
     os.environ["JOB_AGENT_CACHE"] = "1"
     os.environ["JOB_AGENT_HOME"] = str(store.home)
+    queued = json.loads(store.setting('research_candidates', '[]'))
+    if queued:
+        path = ROOT / 'data/jobs.json'
+        db = tracker.load_state(path)
+        pending = db.setdefault('web_discovery', {}).setdefault('pending', [])
+        urls = {r['url'] for r in pending}
+        pending.extend(r for r in queued if r['url'] not in urls)
+        tracker.atomic_json(path, db)
     tracker.run(read_json(ROOT / "config.json", {}), notify=False)
+    store.set_setting('research_candidates', '[]')
 
 
 def digest(agent):

@@ -1,0 +1,136 @@
+name: Maintenance agent
+
+on:
+  schedule:
+    - cron: '43 0 * * *'
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Free cloud job agent', 'Singapore tech job scan']
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maintenance-agent
+  cancel-in-progress: false
+
+jobs:
+  propose:
+    if: vars.MAINTENANCE_ENABLED == 'true' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      proposal: ${{ steps.result.outputs.proposal }}
+      base: ${{ steps.base.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - id: base
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Check for an existing repair branch
+        id: pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/maintenance/repair-" --jq 'length')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+      - name: Inspect health and optionally propose one repair
+        env:
+          # Failure-triggered runs report health; only daily/manual runs spend AI quota.
+          GEMINI_API_KEY: ${{ github.event_name != 'workflow_run' && steps.pending.outputs.count == '0' && secrets.GEMINI_API_KEY || '' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_RUN_REQUESTS: '1'
+          GEMINI_DAILY_REQUESTS: '1'
+          BASE_SHA: ${{ steps.base.outputs.sha }}
+        run: python maintenance.py generate
+      - id: result
+        run: |
+          if [ -f maintenance-output/proposal.json ]; then echo 'proposal=true' >> "$GITHUB_OUTPUT"; fi
+          cat maintenance-output/health.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maintenance-proposal
+          path: |
+            maintenance-output/health.json
+            maintenance-output/proposal.json
+          retention-days: 7
+
+  validate:
+    needs: propose
+    if: needs.propose.outputs.proposal == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.propose.outputs.base }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: maintenance-proposal
+          path: maintenance-output
+      - name: Build isolated test environment from trusted dependencies
+        run: |
+          docker build -t maintenance-tests -f - . <<'DOCKER'
+          FROM python:3.12-slim
+          COPY requirements.txt /tmp/requirements.txt
+          RUN pip install -r /tmp/requirements.txt
+          WORKDIR /work
+          DOCKER
+      - name: Require baseline suite to pass
+        run: docker run --rm --network none -v "$PWD:/work" maintenance-tests python -m unittest -q
+      - name: Stage regression and require it to fail on the original connector
+        run: |
+          docker run --rm --network none -v "$PWD:/work" maintenance-tests python -c "import json,pathlib,maintenance; p=json.loads(pathlib.Path('maintenance-output/proposal.json').read_text()); maintenance.validate(p); pathlib.Path(maintenance.test_file(p)).write_text(p['regression_test'])"
+          module=$(python -c "import json,pathlib,hashlib; p=json.loads(pathlib.Path('maintenance-output/proposal.json').read_text()); print('test_maintenance_'+hashlib.sha256(json.dumps(p['edits'],sort_keys=True).encode()).hexdigest()[:12])")
+          if docker run --rm --network none -v "$PWD:/work" maintenance-tests python -m unittest "$module" -q; then
+            echo 'Regression did not reproduce a failure'; exit 1
+          fi
+          # Reset disposable test workspace; publication uses the original immutable artifact.
+          git clean -f -- 'test_maintenance_*.py'
+      - name: Apply validated edits and run all tests without network or secrets
+        run: |
+          docker run --rm --network none -v "$PWD:/work" maintenance-tests python maintenance.py apply
+          docker run --rm --network none -v "$PWD:/work" maintenance-tests python -m unittest -q
+
+  publish:
+    needs: [propose, validate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.propose.outputs.base }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: maintenance-proposal
+          path: maintenance-output
+      - name: Apply proposal as data only
+        run: python maintenance.py apply
+      - name: Open draft repair PR; never merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch=$(python -c "import json,pathlib; print(json.loads(pathlib.Path('maintenance-output/proposal.json').read_text())['branch'])")
+          python -c "import json,pathlib; p=json.loads(pathlib.Path('maintenance-output/proposal.json').read_text()); pathlib.Path('/tmp/maintenance-body.txt').write_text(p['summary']+'\n\nValidation: original suite passed; new regression failed before the fix; full suite passed after the fix in a network-disabled container.\n\nHuman review and a limited live connector check are required before merge. No live scans or Telegram messages were sent.\n\nDelete the maintenance branch after merge or rejection to permit the next repair.')"
+          git switch -c "$branch"
+          git add job_sources.py web_discovery.py 'test_maintenance_*.py'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'fix: proposed connector repair'
+          gh auth setup-git
+          git push origin "$branch"
+          gh pr create --draft --head "$branch" --title 'Proposed job connector repair' --body-file /tmp/maintenance-body.txt

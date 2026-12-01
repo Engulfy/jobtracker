@@ -45,6 +45,8 @@ jobs:
           AGENT_PROFILE_JSON: ${{ secrets.AGENT_PROFILE_JSON }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+          TELEGRAM_OWNER_CHAT_ID: ${{ secrets.TELEGRAM_OWNER_CHAT_ID }}
           JOB_AGENT_HOME: ${{ github.workspace }}/private
         run: python cloud.py run
       - name: Persist public listings and encrypted private state
