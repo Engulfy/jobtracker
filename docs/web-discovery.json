@@ -1,0 +1,278 @@
+{
+  "last_attempt": "2026-12-01T02:21:53+00:00",
+  "status": "degraded",
+  "failed_queries": [
+    "Singapore frontend backend mobile developer intern graduate jobs",
+    "Singapore data analyst data engineer internship graduate jobs",
+    "Singapore machine learning AI research internship graduate jobs",
+    "Singapore cloud devops infrastructure network intern graduate jobs",
+    "Singapore QA software testing automation internship graduate jobs",
+    "Singapore hardware embedded firmware semiconductor intern graduate jobs",
+    "Singapore product management UX design technology internship graduate jobs",
+    "Singapore IT support systems technology graduate programme jobs",
+    "site:mycareersfuture.gov.sg software intern graduate",
+    "site:sg.jobstreet.com technology internship graduate Singapore"
+  ],
+  "checked_pages": 60,
+  "page_failures": 33,
+  "matched": 1,
+  "uncertain": [
+    {
+      "url": "https://sg.jobstreet.com/software-engineer-internship-jobs",
+      "title": "3,159 Software Engineer Internship jobs in Singapore",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.jobstreet.com/Internship-Software-Engineer-jobs",
+      "title": "3,137 Internship Software Engineer jobs in Singapore",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.linkedin.com/jobs/software-engineering-intern-jobs",
+      "title": "Software Engineering Intern Jobs in Singapore (882 Open Roles ...",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://sg.indeed.com/software-engineer-internship-jobs-in-singapore",
+      "title": "software engineer internship jobs in Singapore - Indeed",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.linkedin.com/jobs/software-engineering-internship-jobs",
+      "title": "Software Engineering Internship Jobs in Singapore (940 Open Roles ...",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://visa.wd5.myworkdayjobs.com/en-US/Visa_Early_Careers/job/Software-Engineering-Internship_REF089737W",
+      "title": "Software Engineering Internship - visa.wd5.myworkdayjobs.com",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://internship.sg/categories/software_engineering",
+      "title": "Software Engineering Internships in Singapore · Internship.sg",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://www.glassdoor.sg/Job/singapore-software-engineering-intern-jobs-SRCH_IL.0,9_IC3235921_KO10,37.htm",
+      "title": "480 Software engineering intern jobs in Singapore - Glassdoor",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://www.linkedin.com/jobs/singapore-software-engineer-internship-jobs-singapore",
+      "title": "375Singapore Software Engineer Internship Jobs in Singapore (11 new)",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://internship.sg/guide/software-engineering-internships-singapore",
+      "title": "Software Engineering Internships Singapore 2026 — Full Guide",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.jobstreet.com/entry-level-software-engineer-jobs",
+      "title": "1,446 Entry Level Software Engineer jobs in Singapore",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.jobstreet.com/graduate-software-engineer-jobs",
+      "title": "1,880 Graduate Software Engineer jobs in Singapore",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.linkedin.com/jobs/entry-level-software-engineer-jobs",
+      "title": "Entry Level Software Engineer Jobs in Singapore (3,000+ Open Roles ...",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://sg.linkedin.com/jobs/graduate-software-engineer-jobs",
+      "title": "Graduate Software Engineer Jobs in Singapore (3,000+ Open Roles ...",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://sg.indeed.com/Entry-Level-Software-Engineer-jobs",
+      "title": "Entry Level Software Engineer jobs - Indeed",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://www.glassdoor.sg/Job/singapore-software-engineer-fresh-graduate-jobs-SRCH_IL.0,9_IC3235921_KO10,42.htm",
+      "title": "189 Software engineer fresh graduate jobs in Singapore",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.indeed.com/software-engineer-fresh-graduate-jobs-in-singapore",
+      "title": "software engineer fresh graduate jobs in Singapore - Indeed",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://careers.microsoft.com/v2/global/en/recentgraduate",
+      "title": "Recent graduate opportunities | Microsoft Careers",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://www.jorb.ai/graduate-jobs/software-engineering/singapore",
+      "title": "Software engineering graduate jobs in Singapore",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://www.glassdoor.sg/Job/singapore-cyber-security-graduate-jobs-SRCH_IL.0,9_IC3235921_KO10,33.htm",
+      "title": "55 Cyber security graduate jobs in Singapore - Glassdoor",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.jobstreet.com/cyber-security-fresh-graduate-jobs",
+      "title": "1,496 Cyber Security Fresh Graduate jobs in Singapore",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.linkedin.com/jobs/cyber-security-intern-jobs",
+      "title": "Cyber Security Intern Jobs in Singapore (274 Open Roles) | LinkedIn",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://sg.jobstreet.com/cybersecurity-graduate-jobs",
+      "title": "Cybersecurity Graduate Jobs in Singapore (with Salaries) - Nov 2026 ...",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.indeed.com/q-cybersecurity-intern-graduate-jobs.html",
+      "title": "cybersecurity intern graduate jobs",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://www.csa.gov.sg/about-csa/careers/internships/",
+      "title": "Internships | Cyber Security Agency of Singapore",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://sg.indeed.com/Cybersecurity-Intern-jobs-in-Singapore",
+      "title": "Cybersecurity Intern jobs in Singapore - Indeed",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://www.glassdoor.sg/Job/singapore-cyber-security-internship-jobs-SRCH_IL.0,9_IC3235921_KO10,35.htm",
+      "title": "53 Cyber security internship jobs in Singapore - Glassdoor",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://www.greetsquare.com/insights/cyber-security-fresh-graduate-jobs/",
+      "title": "Cyber Security Fresh Graduate Jobs in Singapore Guide",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://sg.linkedin.com/jobs/cyber-security-internship-singapore-jobs",
+      "title": "Cyber Security Internship Singapore Jobs in Singapore (362 ... - LinkedIn",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://sg.linkedin.com/jobs/quantitative-developer-internship-jobs",
+      "title": "Quantitative Developer Internship Jobs in Singapore (250 ... - LinkedIn",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://sg.jobstreet.com/intern-quantitative-jobs",
+      "title": "Intern Quantitative Jobs in Singapore (with Salaries) - Nov 2026 ...",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.linkedin.com/jobs/quantitative-internship-jobs",
+      "title": "Quantitative Internship Jobs in Singapore (2,000+ Open Roles ... - LinkedIn",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://sg.jobstreet.com/quant-internship-jobs",
+      "title": "Quant Internship Jobs in Singapore (with Salaries) - Nov 2026 | Jobstreet",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://www.glassdoor.sg/Job/singapore-quantitative-research-intern-jobs-SRCH_IL.0,9_IC3235921_KO10,38.htm",
+      "title": "111 Quantitative research intern jobs in Singapore - Glassdoor",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://www.glassdoor.sg/Job/singapore-quantitative-intern-jobs-SRCH_IL.0,9_IC3235921_KO10,29.htm",
+      "title": "174 Quantitative intern jobs in Singapore - Glassdoor",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://quantroles.com/cities/singapore/",
+      "title": "Quant internships & graduate roles in Singapore",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://sg.indeed.com/q-internship-quantitative-jobs.html?vjk=81ae978afe15df1e",
+      "title": "100+ Internship Quantitative Jobs, Employment October 11, 2026 ... - Indeed",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.indeed.com/Internship-Quantitative-Research-jobs?vjk=7c465da18c838f76",
+      "title": "Internship Quantitative Research jobs",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://www.block-tech.io/jobs/quantitative-researcher-internship-summer-27-singapore",
+      "title": "Quantitative Researcher | Internship | Summer '27 | Singapore | BlockTech",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://sg.jobstreet.com/startup-intern-jobs",
+      "title": "Startup Intern Jobs in Singapore (with Salaries) - Nov 2026 - Jobstreet",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.linkedin.com/jobs/graduate-internship-jobs",
+      "title": "Graduate Internship Jobs in Singapore (4,000+ Open Roles) | LinkedIn",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://sg.jobstreet.com/graduate-internship-jobs",
+      "title": "Graduate Internship Jobs in Singapore (with Salaries) - Nov 2026 ...",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.linkedin.com/jobs/startup-intern-jobs",
+      "title": "Startup Intern Jobs in Singapore (3,000+ Open Roles) | LinkedIn",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://www.glassdoor.sg/Job/-startup-internship-jobs-SRCH_KO0,19.htm",
+      "title": "148 Startup internship jobs in Singapore | Glassdoor",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://www.sginnovate.com/careers/intern-talent-programme",
+      "title": "Intern, Talent Programme - SGInnovate",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://www.linkedin.com/jobs/graduate-internship-jobs-jobs-singapore",
+      "title": "60 Graduate Internship Jobs jobs in Singapore - LinkedIn",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://www.internsg.com/",
+      "title": "Singapore Internships, Traineeships, Graduate Jobs | INTERNSG",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://gradsingapore.com/",
+      "title": "Graduate Jobs, Graduate Programs & Internships in Singapore ...",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://careers.hpe.com/us/en/students-graduates-singapore",
+      "title": "Students & Graduates Singapore - careers.hpe.com",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://www.tech.gov.sg/careers/students-and-graduates/internships/",
+      "title": "Internships | Government Technology Agency of Singapore (GovTech Singapore)",
+      "reason": "No single JobPosting on page; manual review required"
+    }
+  ],
+  "providers_used": [
+    "duckduckgo"
+  ],
+  "pending": [],
+  "queries_succeeded": 6,
+  "queries_total": 16,
+  "last_success": "2026-12-01T02:21:53+00:00"
+}
