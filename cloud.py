@@ -98,6 +98,14 @@ def poll_once(bot, telegram, limit=10):
 
 def tick(bot, telegram, clock=None):
     timestamp = time.time() if clock is None else clock
+    repost = os.getenv('REPOST_OPEN_JOBS', '').lower() == 'true'
+    pending_repost = json.loads(bot.store.setting('repost_openings_v1', '{}')).get('pending')
+    if repost or pending_repost:
+        request_id = os.getenv('REPOST_REQUEST_ID') if repost else None
+        if repost and not request_id:
+            raise ValueError('Set REPOST_REQUEST_ID to a unique identifier for this repost')
+        agent.repost_openings(bot, telegram, request_id=request_id)
+        return
     # Handle queued messages before a potentially slow scan. At most ten updates per run.
     try:
         poll_once(bot, telegram)

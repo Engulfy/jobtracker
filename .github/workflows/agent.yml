@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
+    inputs:
+      repost_open_jobs:
+        description: 'Repost all currently open jobs in #Intern / #Grad groups (no new scan)'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -48,6 +54,8 @@ jobs:
           TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
           TELEGRAM_OWNER_CHAT_ID: ${{ secrets.TELEGRAM_OWNER_CHAT_ID }}
           JOB_AGENT_HOME: ${{ github.workspace }}/private
+          REPOST_OPEN_JOBS: ${{ github.event_name == 'workflow_dispatch' && inputs.repost_open_jobs && 'true' || 'false' }}
+          REPOST_REQUEST_ID: ${{ github.run_id }}
         run: python cloud.py run
       - name: Persist public listings and encrypted private state
         if: always() && (steps.tick.outcome == 'success' || steps.tick.outcome == 'failure')

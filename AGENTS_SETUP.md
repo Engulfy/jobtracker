@@ -69,6 +69,21 @@ test stage sends no Telegram messages and has no live network access.
 
 ## Deploy and verify
 
+To republish existing open listings, open **Actions → Free cloud job agent → Run
+workflow**, select **Repost all currently open jobs**, and run it. This uses the
+stored open listings without starting a fresh scan or waiting for the scan interval.
+Messages use the normal #Intern / #Grad company groups. No jobs, profiles,
+applications, drafts, or previous delivery receipts are deleted.
+
+Each run sends at most 20 grouped messages. Remaining reposts resume on subsequent
+scheduled runs before normal scanning resumes. Successful batches are saved in
+encrypted state. Re-running the same GitHub workflow run resumes that request;
+starting a new manual run with the box checked requests a new repost. A pending
+repost must finish before another can start. Do not change the alert destination
+mid-repost. Jobs that close before delivery are omitted. As with normal alerts,
+a failure after Telegram accepts a message but before state is committed to Git
+can cause that batch to repeat. Workflow logs show queued, sent, and remaining jobs.
+
 Push these files to the repository's default branch. Configure owner/channel
 secrets, then run the existing cloud-agent workflow and send `/research` privately.
 Enable maintenance after reviewing its scope above. After three failing scans,

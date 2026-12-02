@@ -477,6 +477,47 @@ def digest(agent):
             "Use /jobs to browse; /assess JOB_ID for optional fit advice.")
 
 
+def repost_openings(bot, telegram, request_id=None, max_batches=20):
+    """Persist a separate replay queue, bound to its destination and workflow run."""
+    key = 'repost_openings_v1'
+    state = json.loads(bot.store.setting(key, '{}'))
+    jobs = bot.store.jobs()
+    if request_id and request_id != state.get('request_id'):
+        if state.get('pending'):
+            raise ValueError('An earlier repost is still pending; let scheduled runs finish it first')
+        state = {'request_id': request_id, 'destination': str(telegram.chat),
+                 'pending': [[uid, job.get('reopened_at') or job.get('first_seen', '')]
+                             for uid, job in jobs.items() if job.get('status') == 'Open']}
+        bot.store.set_setting(key, json.dumps(state))
+        LOG.info('Repost queued: %d open jobs', len(state['pending']))
+    if not state.get('pending'):
+        LOG.info('Repost: no pending jobs (empty or already completed)')
+        return
+    if state['destination'] != str(telegram.chat):
+        raise ValueError('Repost destination changed; restore the original destination before resuming')
+    pending = []
+    for uid, timestamp in state['pending']:
+        job = jobs.get(uid)
+        if (job and job.get('status') == 'Open'
+                and (job.get('reopened_at') or job.get('first_seen', '')) == timestamp):
+            pending.append((json.dumps([uid, timestamp]), job))
+    # Closed/changed jobs are omitted; changed events use the normal alert queue.
+    state['pending'] = [json.loads(event) for event, _ in pending]
+    bot.store.set_setting(key, json.dumps(state))
+    delivered = set(json.loads(bot.store.setting('opening_events_v1', '[]')))
+    for events, message in grouped_batches(pending)[:max_batches]:
+        telegram.send(message)
+        sent = set(events)
+        state['pending'] = [item for item in state['pending'] if json.dumps(item) not in sent]
+        delivered.update(events)
+        # Both receipts commit together after a successful send.
+        with bot.store.db:
+            for name, value in ((key, state), ('opening_events_v1', sorted(delivered))):
+                bot.store.db.execute('INSERT OR REPLACE INTO settings VALUES (?, ?)',
+                                     (name, json.dumps(value)))
+        LOG.info('Repost delivered: %d jobs; %d remaining', len(events), len(state['pending']))
+
+
 def notify_openings(bot, telegram, max_batches=20):
     """Persist each delivered batch; retry remaining events on the next tick."""
     delivered = set(json.loads(bot.store.setting("opening_events_v1", "[]")))

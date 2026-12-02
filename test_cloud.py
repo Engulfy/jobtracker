@@ -26,6 +26,72 @@ class CloudTests(unittest.TestCase):
         self.store.db.close()
         self.temp.cleanup()
 
+    def test_repost_resends_delivered_open_jobs_once_and_preserves_state(self):
+        jobs = {
+            'one': {'uid': 'one', 'title': 'Intern', 'company': 'A', 'category': 'Internship',
+                    'status': 'Open', 'first_seen': 'day1', 'url': 'https://example.org/one'},
+            'closed': {'uid': 'closed', 'title': 'Closed', 'status': 'Closed'},
+        }
+        event = json.dumps(['one', 'day1'])
+        self.store.set_setting('opening_events_v1', json.dumps([event, 'older-receipt']))
+        self.store.set_setting('private-note', 'keep')
+        bot, telegram = agent.Agent(self.store, self.ai), Mock(chat='@channel')
+        with patch.object(self.store, 'jobs', return_value=jobs):
+            agent.repost_openings(bot, telegram, 'run1')
+            telegram.send.assert_called_once()
+            self.assertIn('#Intern', telegram.send.call_args.args[0])
+            self.assertEqual(json.loads(self.store.setting('repost_openings_v1'))['pending'], [])
+            agent.repost_openings(bot, telegram, 'run1')
+            agent.notify_openings(bot, telegram)
+            telegram.send.assert_called_once()
+            agent.repost_openings(bot, telegram, 'run2')
+            self.assertEqual(telegram.send.call_count, 2)
+        self.assertEqual(self.store.setting('private-note'), 'keep')
+        self.assertIn('older-receipt', json.loads(self.store.setting('opening_events_v1')))
+
+    def test_repost_failed_batch_resumes_and_destination_is_pinned(self):
+        jobs = {str(i): {'uid': str(i), 'title': 'Intern ' + 'x' * 180, 'company': 'A',
+                        'category': 'Internship', 'status': 'Open', 'first_seen': 'day1',
+                        'url': 'https://example.org/job'} for i in range(30)}
+        bot, telegram = agent.Agent(self.store, self.ai), Mock(chat='@channel')
+        with patch.object(self.store, 'jobs', return_value=jobs):
+            agent.repost_openings(bot, telegram, 'run1', max_batches=1)
+            before = self.store.setting('repost_openings_v1')
+            self.assertGreater(len(json.loads(before)['pending']), 0)
+            telegram.send.side_effect = RuntimeError('offline')
+            with self.assertRaises(RuntimeError):
+                agent.repost_openings(bot, telegram)
+            self.assertEqual(self.store.setting('repost_openings_v1'), before)
+            telegram.send.side_effect = None
+            telegram.chat = '@different'
+            with self.assertRaises(ValueError):
+                agent.repost_openings(bot, telegram)
+            telegram.chat = '@channel'
+            with self.assertRaises(ValueError):
+                agent.repost_openings(bot, telegram, 'new-request')
+            agent.repost_openings(bot, telegram)
+            self.assertFalse(json.loads(self.store.setting('repost_openings_v1'))['pending'])
+
+    def test_manual_repost_bypasses_scan_and_daily_digest(self):
+        bot, telegram = agent.Agent(self.store, self.ai), Mock(chat='@channel')
+        with patch.dict(os.environ, {'REPOST_OPEN_JOBS': 'true', 'REPOST_REQUEST_ID': '123'}), \
+             patch.object(agent, 'repost_openings') as repost, \
+             patch.object(agent, 'scan') as scan, patch.object(cloud, 'poll_once') as poll:
+            cloud.tick(bot, telegram, 200000)
+        repost.assert_called_once_with(bot, telegram, request_id='123')
+        scan.assert_not_called()
+        poll.assert_not_called()
+        telegram.send.assert_not_called()
+
+    def test_scheduled_tick_resumes_pending_repost(self):
+        self.store.set_setting('repost_openings_v1', json.dumps({'pending': [['one', 'day1']]}))
+        bot, telegram = agent.Agent(self.store, self.ai), Mock(chat='@channel')
+        with patch.dict(os.environ, {'REPOST_OPEN_JOBS': 'false'}), \
+             patch.object(agent, 'repost_openings') as repost, patch.object(agent, 'scan') as scan:
+            cloud.tick(bot, telegram, 200000)
+        repost.assert_called_once_with(bot, telegram, request_id=None)
+        scan.assert_not_called()
+
     def test_encrypted_round_trip_and_unchanged_no_rewrite(self):
         self.store.set_setting("private", "sensitive note")
         path = self.home / "state.enc"
