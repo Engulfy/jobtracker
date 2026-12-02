@@ -120,7 +120,7 @@ def tick(bot, telegram, clock=None):
             logging.warning("Job scan failed; preserving prior listings and retrying next run.")
     last_digest = float(bot.store.setting("last_digest", "0"))
     if timestamp - last_digest >= 86400:
-        telegram.send(agent.digest(bot))
+        telegram.send(agent.digest(bot, public=True))
         bot.store.set_setting("last_digest", timestamp)
     # Drain the queue every run, including digest days and runs without a scan.
     agent.notify_openings(bot, telegram)

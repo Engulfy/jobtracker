@@ -78,7 +78,8 @@ configure GitHub or activate the hosted agent.
   remaining events stay queued and are retried every run, even without a fresh scan.
 - Each successful batch is recorded in encrypted state. Failed sends remain pending.
   A crash after delivery but before state persistence can cause duplicate messages.
-- Daily digests show opening counts, source failures and coverage gaps without AI.
+- Automatic daily digests show public opening counts and employer totals without AI.
+  Use `/digest` in the owner's private bot chat for source failures and coverage diagnostics.
 - A daily public-web pass searches beyond the employer list and checks individual
   job pages before adding roles. `/discoveries` lists uncertain results separately.
   Free search endpoints can block automation; failures are visible in `/digest`.

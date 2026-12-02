@@ -198,6 +198,20 @@ class CloudTests(unittest.TestCase):
             self.assertIn("Coverage is limited", agent.digest(bot))
             ai.assert_not_called()
 
+    def test_public_digest_only_shows_open_role_counts(self):
+        jobs = {
+            'a': {'status': 'Open', 'category': 'Internship', 'company': 'A'},
+            'b': {'status': 'Open', 'category': 'Graduate', 'company': 'A'},
+            'c': {'status': 'Open', 'category': 'Graduate', 'company': 'B'},
+            'd': {'status': 'Closed', 'category': 'Internship', 'company': 'C'},
+        }
+        bot = agent.Agent(self.store, self.ai)
+        with patch.object(self.store, 'jobs', return_value=jobs):
+            self.assertEqual(agent.digest(bot, public=True),
+                             'Singapore tech openings: 3 open monitored roles\n'
+                             'Internships: 1\nGraduate / entry-level: 2\n'
+                             'Employers with openings: 2')
+
     def test_all_openings_retry_and_reopen_without_profile(self):
         jobs = {str(i): {"uid": str(i), "title": "IT Intern " + "x" * 120,
                 "status": "Open", "first_seen": "day1"} for i in range(45)}
@@ -225,10 +239,11 @@ class CloudTests(unittest.TestCase):
         bot = agent.Agent(self.store, self.ai)
         telegram = Mock()
         telegram.call.return_value = []
-        with patch.object(agent, "scan"), patch.object(agent, "digest", return_value="Coverage"), \
+        with patch.object(agent, "scan"), patch.object(agent, "digest", return_value="Coverage") as digest, \
              patch.object(agent, "notify_openings") as notify:
             cloud.tick(bot, telegram, 200000)
             telegram.send.assert_called_once_with("Coverage")
+            digest.assert_called_once_with(bot, public=True)
             notify.assert_called_once_with(bot, telegram)
 
     def test_invalid_native_response_and_network_errors_are_redacted(self):

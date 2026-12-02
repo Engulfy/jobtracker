@@ -451,10 +451,16 @@ def scan(store):
     store.set_setting('research_candidates', '[]')
 
 
-def digest(agent):
+def digest(agent, public=False):
     db = read_json(ROOT / "data" / "jobs.json", {})
     jobs = [j for j in agent.store.jobs().values() if j.get("status") == "Open"]
     interns = sum(j.get("category") == "Internship" for j in jobs)
+    if public:
+        employers = len({j.get("company") for j in jobs if j.get("company")})
+        return (f"Singapore tech openings: {len(jobs)} open monitored roles\n"
+                f"Internships: {interns}\n"
+                f"Graduate / entry-level: {len(jobs) - interns}\n"
+                f"Employers with openings: {employers}")
     health = db.get("source_health", {})
     failed = health.get("failed", [])
     adzuna = bool(os.getenv("ADZUNA_APP_ID") and os.getenv("ADZUNA_APP_KEY"))
@@ -543,7 +549,7 @@ def serve(agent, interval, notify_digest=False):
                 scan(agent.store)
                 last_digest = float(agent.store.setting("last_digest", "0"))
                 if notify_digest and time.time() - last_digest >= 86400:
-                    telegram.send(digest(agent))
+                    telegram.send(digest(agent, public=True))
                     agent.store.set_setting("last_digest", time.time())
             except (RuntimeError, ValueError, requests.RequestException):
                 LOG.error("Scan/digest failed; existing results retained. Check configuration and connectivity.")
