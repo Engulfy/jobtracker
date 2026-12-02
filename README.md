@@ -144,6 +144,12 @@ Workday boards use `type: "workday"` with the verified `slug` (tenant), `cluster
 
 ## Customizing alerts
 
+Job alerts are split into **Internships** (`#Intern`) and **Graduate / Entry-Level
+Roles** (`#Grad`), then grouped alphabetically by company. Search the channel for
+either hashtag or a company name. Long lists continue in additional messages with
+the category and company repeated; each job title stays with its application link.
+This format applies to future alerts and does not rewrite previous channel posts.
+
 In `config.json`:
 
 - `priority_keywords`: Boost relevant technical role titles in alerts.

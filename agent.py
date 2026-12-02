@@ -15,6 +15,7 @@ import time
 
 import requests
 import tracker
+from alert_format import grouped_batches
 from research import Research
 from gemini_provider import Gemini, AIUnavailable
 
@@ -486,22 +487,9 @@ def notify_openings(bot, telegram, max_batches=20):
         event = json.dumps([job["uid"], job.get("reopened_at") or job.get("first_seen", "")])
         if event not in delivered:
             pending.append((event, job))
-    batches, batch, size = [], [], 0
-    for event, job in pending:
-        line = (f"{job.get('event', 'New')}: {job['title']} - {job.get('company', '')}\n"
-                f"{job.get('category', '')} | {job.get('location', '')} | {job.get('provider', '')}\n"
-                f"{job.get('verification', '')}\n"
-                f"ID: {job['uid']}\n{job.get('url', '')}\n")
-        if batch and size + len(line) > 1600:
-            batches.append(batch)
-            batch, size = [], 0
-        batch.append((event, line))
-        size += len(line)
-    if batch:
-        batches.append(batch)
-    for batch in batches[:max_batches]:
-        telegram.send("Singapore tech openings\n\n" + "\n".join(line for _, line in batch))
-        delivered.update(event for event, _ in batch)
+    for events, message in grouped_batches(pending)[:max_batches]:
+        telegram.send(message)
+        delivered.update(events)
         bot.store.set_setting("opening_events_v1", json.dumps(sorted(delivered)))
 
 

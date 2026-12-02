@@ -19,6 +19,7 @@ from typing import Any
 
 import requests
 from health import observe
+from alert_format import grouped_batches
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from job_sources import fetch_amazon, fetch_google, fetch_workday, fetch_recruitee
@@ -403,14 +404,11 @@ def alert_jobs(session: requests.Session, db: dict, config: dict, notify: bool) 
     pending = [j for j in active if not j.get("notified")]
     pending.sort(key=lambda x: (-x.get("score", 0), x["first_seen"]))
     pending = pending[:config.get("max_alerts_per_scan", 200)]
-    for start in range(0, len(pending), 8):
-        batch = pending[start:start + 8]
-        msg = f"<b>🆕 {len(batch)} Singapore tech job opening(s) discovered</b>\n\n"
-        msg += "\n".join(job_line(j) for j in batch)
-        msg += suffix
-        telegram_message(session, token, chat_id, msg)
-        for j in batch:
-            j["notified"] = True
+    by_id = {j['uid']: j for j in pending}
+    for events, message in grouped_batches([(j['uid'], j) for j in pending]):
+        telegram_message(session, token, chat_id, escape(message))
+        for uid in events:
+            by_id[uid]['notified'] = True
         time.sleep(0.5)
     db["initial_digest_sent"] = True
     if pending:
