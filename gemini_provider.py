@@ -46,13 +46,23 @@ class Gemini:
     def request(self, payload):
         if len(json.dumps(payload)) > 100000:
             raise AIUnavailable("Request too large for the free agent. Shorten your profile or question.")
-        self.reserve()
-        try:
-            response = requests.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent",
-                headers={"x-goog-api-key": self.key}, json=payload, timeout=75)
-        except requests.RequestException:
-            raise AIUnavailable("Free model connection failed. Try later; keyword commands still work.") from None
+        for attempt in range(3):
+            # Every attempt consumes allowance, including transient failures.
+            self.reserve()
+            try:
+                response = requests.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent",
+                    headers={"x-goog-api-key": self.key}, json=payload, timeout=75)
+            except requests.RequestException:
+                if attempt == 2:
+                    raise AIUnavailable("Free model connection failed after 3 attempts. Try later.") from None
+            else:
+                if response.status_code not in (500, 502, 503, 504):
+                    break
+                if attempt == 2:
+                    raise AIUnavailable(
+                        f"Free model temporarily unavailable (HTTP {response.status_code}) after 3 attempts; try later.")
+            time.sleep(15 * (2 ** attempt))
         if response.status_code == 429:
             self.store.set_setting("gemini_cooldown", time.time() + 3600)
             raise AIUnavailable("Free model quota reached; pausing AI for one hour. Keyword commands still work.")
@@ -63,7 +73,7 @@ class Gemini:
             if not candidates or candidates[0].get("finishReason") != "STOP":
                 raise AIUnavailable("Free model returned a blocked or incomplete response. Try a shorter request.")
             return candidates[0]["content"]
-        except (ValueError, KeyError, TypeError):
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError):
             raise AIUnavailable("Free model returned an invalid response.") from None
 
     def response(self, items, instructions, tools=None):
@@ -117,4 +127,7 @@ class Gemini:
         content = self.request({"systemInstruction": {"parts": [{"text": instruction}]},
             "contents": [{"role": "user", "parts": [{"text": json.dumps(data)}]}],
             "generationConfig": {"maxOutputTokens": 4096, "responseMimeType": "application/json"}})
-        return json.loads("".join(p["text"] for p in content.get("parts", []) if "text" in p and not p.get("thought")))
+        try:
+            return json.loads("".join(p["text"] for p in content.get("parts", []) if "text" in p and not p.get("thought")))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            raise AIUnavailable("Free model returned invalid JSON; no proposal was applied.") from None

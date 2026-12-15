@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 
 from agent import Store, read_json
-from gemini_provider import Gemini
+from gemini_provider import AIUnavailable, Gemini
 from health import candidates
 
 ROOT = Path(__file__).resolve().parent
@@ -28,11 +28,13 @@ def validate(proposal, root=ROOT):
         raise ValueError('Expected one to four focused edits')
     outputs = {}
     for edit in edits:
+        if not isinstance(edit, dict) or not isinstance(edit.get('path'), str):
+            raise ValueError('Invalid edit')
         path = edit['path']
         if path not in ALLOWED or (root / path).is_symlink():
             raise ValueError('File is outside maintenance scope')
         original = outputs.get(path, (root / path).read_text(encoding='utf-8'))
-        old, new = edit['old'], edit['new']
+        old, new = edit.get('old'), edit.get('new')
         if not isinstance(old, str) or not isinstance(new, str) or not old or original.count(old) != 1:
             raise ValueError('Edit must match exactly once')
         if len(old) + len(new) > 16000:
@@ -80,17 +82,32 @@ Keep the response short enough to fit 4096 output tokens. No markdown fences.'''
     with_store = Store(output / 'private')
     try:
         proposal = Gemini(with_store).generate_json(instruction, evidence)
+    except AIUnavailable as exc:
+        report.update(status='AI unavailable', summary=str(exc))
+        (output / 'health.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+        print(f'Maintenance deferred: {exc}')
+        return
     finally:
         with_store.db.close()
-    report.update(status='proposal' if proposal.get('edits') else 'investigation only',
-                  summary=proposal.get('summary', ''))
-    (output / 'health.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
-    if not proposal.get('edits'):
+    try:
+        if not isinstance(proposal, dict) or not isinstance(proposal.get('summary'), str):
+            raise ValueError('Expected a proposal object with a summary')
+        if not isinstance(proposal.get('edits'), list):
+            raise ValueError('Expected an edits list')
+        if proposal['edits']:
+            validate(proposal, ROOT)
+    except (ValueError, SyntaxError) as exc:
+        report.update(status='proposal rejected', summary=str(exc))
+        (output / 'health.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
         return
-    validate(proposal)
+    report.update(status='proposal' if proposal['edits'] else 'investigation only',
+                  summary=proposal['summary'])
+    (output / 'health.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+    if not proposal['edits']:
+        return
     proposal['base_sha'] = os.environ['BASE_SHA']
     proposal['source'] = issue['source']
-    proposal['branch'] = 'maintenance/repair-' + hashlib.sha256(issue['source'].encode()).hexdigest()[:12]
+    proposal['branch'] = 'maintenance/repair-' + hashlib.sha256(issue['source'].encode()).hexdigest()[:12] + '-' + os.getenv('GITHUB_RUN_ID', proposal['base_sha'][:12])
     (output / 'proposal.json').write_text(json.dumps(proposal, indent=2), encoding='utf-8')
 
 
