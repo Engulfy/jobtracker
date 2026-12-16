@@ -36,7 +36,7 @@ TECH = re.compile(
     r"\b(?:software|developer|programmer|full[ -]?stack|front[ -]?end|back[ -]?end|"
     r"site reliability|\bsre\b|devops|cloud|platform|infrastructure|\binfra\b|"
     r"cyber(?:security)?|security|penetration|vulnerabilit\w*|malware|"
-    r"data (?:science|scientist|engineering|engineer|analyst|analytics)|"
+    r"data|finance|financial|economics?|economist|quant(?:itative)?|"
     r"machine learning|\bml\b|\bai\b|artificial intelligence|deep learning|"
     r"computer vision|\bllm\b|\bgenai\b|automation|robotic\w*|"
     r"(?:test|quality assurance|\bqa\b) engineer|embedded|firmware|"

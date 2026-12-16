@@ -134,6 +134,16 @@ class FetchTests(unittest.TestCase):
 
 
 class DiscoveryTests(unittest.TestCase):
+    def test_queries_beyond_cap_rotate_into_next_run(self):
+        queries = [f"Singapore intern {i}" for i in range(30)]
+        self.config["web_discovery"]["queries"] = queries
+        with patch.object(web, "search_query", return_value=([], "bing")) as search:
+            web.discover(Mock(), self.config, self.db, STAMP, tracker.eligible)
+            self.assertEqual([c.args[1] for c in search.call_args_list], queries[:24])
+            search.reset_mock()
+            web.discover(Mock(), self.config, self.db, (NOW + timedelta(days=1)).isoformat(), tracker.eligible)
+            self.assertEqual([c.args[1] for c in search.call_args_list][:6], queries[24:])
+
     def setUp(self):
         self.config = {"web_discovery": {"enabled": True, "queries": ["Singapore software intern"], "max_pages": 2}}
         self.db = {"jobs": {}}

@@ -19,6 +19,15 @@ def job(title, *, location="Singapore, Singapore", description="", provider="Lev
 
 
 class FilterTests(unittest.TestCase):
+    def test_requested_fields_keep_location_and_seniority_rules(self):
+        for field in ("Data", "Data Analysis", "Data Science", "AI", "Quant", "Finance", "Financial", "Economics", "Economist"):
+            with self.subTest(field=field):
+                self.assertTrue(tracker.eligible(job(field + " Intern")))
+                self.assertTrue(tracker.eligible(job("Graduate " + field + " Analyst")))
+                self.assertFalse(tracker.eligible(job(field + " Intern", location="London")))
+                self.assertFalse(tracker.eligible(job("Senior " + field + " Analyst")))
+        self.assertFalse(tracker.eligible(job("Retail Intern")))
+
     def test_initial_alerts_queue_every_role_instead_of_marking_unseen_sent(self):
         jobs = {str(i): {"uid": str(i), "title": "Software Intern", "company": "Example",
                 "category": "Internship", "url": "https://example.com/" + str(i),

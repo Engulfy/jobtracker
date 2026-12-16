@@ -1,6 +1,6 @@
 # Singapore employer coverage
 
-The tracker has 62 direct employer boards covering 61 employers. It monitors Singapore technical and quantitative internships and graduate / entry-level roles. Direct coverage does not imply that matching openings exist today.
+The tracker has 62 direct employer boards covering 61 employers. It monitors Singapore technical, data, AI, quantitative, finance and economics internships and graduate / entry-level roles. Direct coverage does not imply that matching openings exist today.
 
 Your complete 63-company target list and supplied career links are in [EMPLOYERS.md](EMPLOYERS.md), with machine-readable entries in [employers.json](employers.json). Of those employers, 41 have direct monitoring and 22 lack direct monitoring and can only be found through optional Adzuna or public-web searches.
 
@@ -41,4 +41,4 @@ The cloud agent queues every open qualifying role on first activation and every 
 
 ## Daily public-web discovery
 
-Enabled by default, with 16 broad Singapore internship and graduate queries, independent of employer targets and profile facts. Individual pages with a single qualifying JobPosting enter the normal alert queue after checks. Uncertain pages are kept in `docs/web-discovery.json` and `/discoveries`, not promoted to confirmed openings. Free search endpoints may be blocked or return irrelevant results; daily summaries report degraded coverage. See [WEB_DISCOVERY.md](WEB_DISCOVERY.md).
+Enabled by default, with Singapore internship and graduate queries covering technology, data, AI, quant, finance and economics, independent of employer targets and profile facts. Up to 24 queries run per daily pass, rotating from the last attempted query so later queries get coverage even when the time budget runs out. Individual pages with a single qualifying JobPosting enter the normal alert queue after checks. Uncertain pages are kept in `docs/web-discovery.json` and `/discoveries`, not promoted to confirmed openings. Free search endpoints may be blocked or return irrelevant results; daily summaries report degraded coverage. See [WEB_DISCOVERY.md](WEB_DISCOVERY.md).

@@ -272,7 +272,9 @@ def discover(session, config, db, timestamp, eligible):
         return []
     state.update(last_attempt=timestamp, status="running", failed_queries=[], checked_pages=0,
                  page_failures=0, matched=0, uncertain=[], providers_used=[])
-    queries = options.get("queries", [])[:24]
+    all_queries = list(dict.fromkeys(options.get("queries", [])))
+    cursor = int(state.get("query_cursor", 0)) % max(1, len(all_queries))
+    queries = (all_queries[cursor:] + all_queries[:cursor])[:24]
     limit = min(120, max(1, int(options.get("max_pages", 80))))
     deadline = time.monotonic() + min(600, max(15, float(options.get("max_seconds", 300))))
     search_deadline = time.monotonic() + max(5, (deadline - time.monotonic()) / 2)
@@ -290,6 +292,8 @@ def discover(session, config, db, timestamp, eligible):
         if time.monotonic() >= search_deadline:
             state["failed_queries"].append(query)
             continue
+        # Rotate even failed attempts so a blocked query cannot starve the rest.
+        state["query_cursor"] = (all_queries.index(query) + 1) % len(all_queries)
         try:
             results, provider = search_query(session, query, options.get("provider", "auto"))
             completed += 1

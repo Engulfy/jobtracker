@@ -1,7 +1,15 @@
 {
   "dashboard_url": "",
   "max_alerts_per_scan": 200,
-  "priority_keywords": [],
+  "priority_keywords": [
+    "data",
+    "data analysis",
+    "data science",
+    "AI",
+    "quant",
+    "finance",
+    "economics"
+  ],
   "priority_companies": [],
   "sources": [
     {
@@ -384,7 +392,21 @@
     "business intelligence intern",
     "technical support intern",
     "technology apprentice",
-    "information systems graduate"
+    "information systems graduate",
+    "data intern",
+    "data graduate",
+    "data analysis intern",
+    "data analysis graduate",
+    "data science intern",
+    "data science graduate",
+    "AI intern",
+    "AI graduate",
+    "quant intern",
+    "quant graduate",
+    "finance intern",
+    "finance graduate",
+    "economics intern",
+    "economics graduate"
   ],
   "summary_interval_hours": 24,
   "adzuna_companies": [
@@ -460,7 +482,28 @@
       "Singapore startup technology internship graduate careers",
       "Singapore government technology internship graduate programme",
       "site:mycareersfuture.gov.sg software intern graduate",
-      "site:sg.jobstreet.com technology internship graduate Singapore"
+      "site:sg.jobstreet.com technology internship graduate Singapore",
+      "Singapore data internship careers",
+      "Singapore data graduate entry level jobs",
+      "site:linkedin.com/jobs/view Singapore data intern graduate",
+      "Singapore data analysis internship careers",
+      "Singapore data analysis graduate entry level jobs",
+      "site:linkedin.com/jobs/view Singapore data analysis intern graduate",
+      "Singapore data science internship careers",
+      "Singapore data science graduate entry level jobs",
+      "site:linkedin.com/jobs/view Singapore data science intern graduate",
+      "Singapore AI internship careers",
+      "Singapore AI graduate entry level jobs",
+      "site:linkedin.com/jobs/view Singapore AI intern graduate",
+      "Singapore quant internship careers",
+      "Singapore quant graduate entry level jobs",
+      "site:linkedin.com/jobs/view Singapore quant intern graduate",
+      "Singapore finance internship careers",
+      "Singapore finance graduate entry level jobs",
+      "site:linkedin.com/jobs/view Singapore finance intern graduate",
+      "Singapore economics internship careers",
+      "Singapore economics graduate entry level jobs",
+      "site:linkedin.com/jobs/view Singapore economics intern graduate"
     ]
   }
 }
