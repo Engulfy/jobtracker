@@ -1,121 +1,32 @@
 {
-  "last_attempt": "2026-12-20T20:11:47+00:00",
+  "last_attempt": "2026-12-22T01:51:33+00:00",
   "status": "degraded",
   "failed_queries": [
+    "Singapore QA software testing automation internship graduate jobs",
+    "Singapore hardware embedded firmware semiconductor intern graduate jobs",
+    "Singapore product management UX design technology internship graduate jobs",
+    "Singapore IT support systems technology graduate programme jobs",
+    "site:mycareersfuture.gov.sg software intern graduate",
+    "site:sg.jobstreet.com technology internship graduate Singapore",
+    "site:linkedin.com/jobs/view Singapore data intern graduate",
+    "site:linkedin.com/jobs/view Singapore data analysis intern graduate",
+    "Singapore data science internship careers",
+    "Singapore data science graduate entry level jobs",
+    "site:linkedin.com/jobs/view Singapore data science intern graduate",
+    "Singapore AI internship careers",
+    "Singapore AI graduate entry level jobs",
     "site:linkedin.com/jobs/view Singapore AI intern graduate",
-    "site:linkedin.com/jobs/view Singapore quant intern graduate",
-    "site:linkedin.com/jobs/view Singapore finance intern graduate",
-    "site:linkedin.com/jobs/view Singapore economics intern graduate",
-    "site:linkedin.com/jobs/view Singapore software engineer internship graduate junior",
-    "site:linkedin.com/jobs/view Singapore data analyst data engineer machine learning intern graduate",
-    "site:linkedin.com/jobs/view Singapore cybersecurity cloud devops network intern graduate",
-    "site:linkedin.com/jobs/view Singapore hardware embedded semiconductor QA intern graduate",
-    "site:linkedin.com/jobs/view Singapore product management UX design IT support internship graduate",
-    "Singapore software engineer internship careers",
-    "Singapore software engineer graduate entry level careers",
-    "Singapore frontend backend mobile developer intern graduate jobs",
-    "Singapore data analyst data engineer internship graduate jobs",
-    "Singapore machine learning AI research internship graduate jobs",
-    "Singapore cybersecurity security internship graduate careers",
-    "Singapore cloud devops infrastructure network intern graduate jobs"
+    "Singapore quant internship careers",
+    "Singapore quant graduate entry level jobs",
+    "site:linkedin.com/jobs/view Singapore quant intern graduate"
   ],
-  "checked_pages": 77,
-  "page_failures": 49,
+  "checked_pages": 62,
+  "page_failures": 37,
   "matched": 3,
   "uncertain": [
     {
-      "url": "https://sg.jobstreet.com/ai-internship-jobs",
-      "title": "Ai Internship Jobs in Singapore (with Salaries) - Dec 2026 | Jobstreet",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://sg.jobstreet.com/artificial-intelligence-internship-jobs",
-      "title": "1,037 Artificial Intelligence Internship jobs in Singapore",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://sg.linkedin.com/jobs/ai-internship-jobs",
-      "title": "Ai Internship Jobs in Singapore (1,000+ Open Roles) | LinkedIn",
-      "reason": "No single JobPosting on page; manual review required"
-    },
-    {
-      "url": "https://jobs.standardchartered.com/job/AI-Research-Internship-Programme-Singapore-2027/64736-en_GB/",
-      "title": "AI Research Internship Programme Singapore 2027",
-      "reason": "No single JobPosting on page; manual review required"
-    },
-    {
-      "url": "https://sg.linkedin.com/jobs/ai-intern-jobs",
-      "title": "702 Ai Intern jobs in Singapore - LinkedIn",
-      "reason": "No single JobPosting on page; manual review required"
-    },
-    {
-      "url": "https://aisingapore.org/internship/",
-      "title": "Internship - AI Singapore",
-      "reason": "No single JobPosting on page; manual review required"
-    },
-    {
-      "url": "https://www.glassdoor.sg/Job/artificial-intelligence-ai-intern-jobs-SRCH_KO0,33.htm",
-      "title": "253 Artificial intelligence ai intern jobs in Singapore",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://internship.sg/guide/ai-ml-internships-singapore",
-      "title": "AI/ML Internships Singapore 2026 — AISG, Grab, Sea",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://www.glassdoor.sg/Job/singapore-artificial-intelligence-intern-jobs-SRCH_IL.0,9_IN217_KO10,40.htm",
-      "title": "286 Artificial intelligence intern jobs in Singapore",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://sg.jobstreet.com/ai-entry-level-jobs",
-      "title": "Ai Entry Level Jobs in Singapore (with Salaries) - Dec 2026 | Jobstreet",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://sg.jobstreet.com/entry-level-artificial-intelligence-jobs-jobs",
-      "title": "Entry Level Artificial Intelligence Jobs Jobs in Singapore (with ...",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://sg.indeed.com/q-entry-level-artificial-intelligence-jobs.html",
-      "title": "100+ Entry Level Artificial Intelligence Jobs, Employment ... - Indeed",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://jobcube.sg/Entry-Level-AI-jobs-in-Singapore",
-      "title": "Entry Level AI Jobs in Singapore - NOW HIRING | Jobcube",
-      "reason": "No single JobPosting on page; manual review required"
-    },
-    {
-      "url": "https://www.glassdoor.sg/Job/singapore-ai-fresh-graduate-jobs-SRCH_IL.0,9_IC3235921_KO10,27.htm",
-      "title": "343 Ai fresh graduate jobs in Singapore - Glassdoor",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://www.glassdoor.sg/Job/artificial-intelligence-graduate-jobs-SRCH_KO0,32.htm",
-      "title": "182 Artificial intelligence graduate jobs in Singapore - Glassdoor",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://sg.linkedin.com/jobs/ai-entry-level-jobs-jobs",
-      "title": "Ai Entry Level Jobs Jobs in Singapore (2,000+ Open Roles) | LinkedIn",
-      "reason": "No single JobPosting on page; manual review required"
-    },
-    {
-      "url": "https://sg.prosple.com/search-jobs/artificial-intelligence-ai-graduate-jobs-singapore-157110",
-      "title": "AI Graduate Jobs in Singapore (103 open now!)",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://sg.indeed.com/q-fresh-graduate-ai-jobs.html",
-      "title": "Fresh Graduate Ai Jobs (with Salaries) | Indeed United Kingdom",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://sg.linkedin.com/jobs/quantitative-internship-jobs",
-      "title": "Quantitative Internship Jobs in Singapore (1,000+ Open Roles ... - LinkedIn",
+      "url": "https://sg.linkedin.com/jobs/quantitative-developer-internship-jobs",
+      "title": "Quantitative Developer Internship Jobs in Singapore (231 ... - LinkedIn",
       "reason": "No single JobPosting on page; manual review required"
     },
     {
@@ -124,162 +35,252 @@
       "reason": "Page unavailable; manual review required"
     },
     {
-      "url": "https://sg.jobstreet.com/quant-internship-jobs",
-      "title": "Quant Internship Jobs in Singapore (with Salaries) - Jobstreet",
+      "url": "https://sg.jobstreet.com/quantitative-intern-jobs",
+      "title": "Quantitative Intern Jobs in Singapore (with Salaries) - Dec 2026 ...",
       "reason": "Page unavailable; manual review required"
     },
     {
-      "url": "https://sg.linkedin.com/jobs/quant-intern-jobs",
-      "title": "Quant Intern Jobs in Singapore (597 Open Roles) | LinkedIn",
+      "url": "https://www.glassdoor.sg/Job/singapore-quantitative-research-intern-jobs-SRCH_IL.0,9_IC3235921_KO10,38.htm",
+      "title": "98 Quantitative research intern jobs in Singapore - Glassdoor",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.linkedin.com/jobs/quantitative-internship-jobs",
+      "title": "Quantitative Internship Jobs in Singapore (1,000+ Open Roles ... - LinkedIn",
       "reason": "No single JobPosting on page; manual review required"
     },
     {
-      "url": "https://quantchallenges.com/jobs/internships-singapore",
-      "title": "2027 Quant Internships in Singapore | Quant Challenges",
+      "url": "https://www.glassdoor.sg/Job/quantitative-research-internship-jobs-SRCH_KO0,32.htm",
+      "title": "127 Quantitative research internship jobs in Singapore",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.indeed.com/q-quant-internship-l-singapore-jobs.html",
+      "title": "quant internship jobs in Singapore - Indeed",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.indeed.com/q-internship-quantitative-jobs.html",
+      "title": "100+ Internship Quantitative Jobs, Employment December 16 ... - Indeed",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://job-boards.greenhouse.io/virtu/jobs/7617953002?gh_src=f6d062c52us",
+      "title": "Job Application for 2027 Internship - Quantitative Researcher (PhD) at ...",
       "reason": "No single JobPosting on page; manual review required"
     },
     {
-      "url": "https://quantroles.com/cities/singapore/",
-      "title": "Quant internships & graduate roles in Singapore",
+      "url": "https://www.glassdoor.com.hk/Job/singapore-quantitative-developer-intern-jobs-SRCH_IL.0,9_IN217_KO10,39.htm",
+      "title": "12 Quantitative developer intern jobs in Singapore",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.jobstreet.com/startup-intern-jobs",
+      "title": "Startup Intern Jobs in Singapore (with Salaries) - Dec 2026 - Jobstreet",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.linkedin.com/jobs/startup-intern-jobs",
+      "title": "Startup Intern Jobs in Singapore (3,000+ Open Roles) | LinkedIn",
       "reason": "No single JobPosting on page; manual review required"
     },
     {
-      "url": "https://internship.sg/guide/quantitative-finance-internships-singapore",
-      "title": "Quantitative Finance Internships Singapore 2026",
+      "url": "https://sg.jobstreet.com/tech-internship-jobs",
+      "title": "Tech Internship Jobs in Singapore (with Salaries) - Jobstreet",
       "reason": "Page unavailable; manual review required"
     },
     {
-      "url": "https://www.the-inroad.com/summer-internships/quant-and-systematic/singapore",
-      "title": "Quant & Systematic summer internships in Singapore",
+      "url": "https://www.sginnovate.com/careers/intern-talent-programme",
+      "title": "Intern, Talent Programme - SGInnovate",
       "reason": "No single JobPosting on page; manual review required"
     },
     {
-      "url": "https://www.quantblueprint.com/jobs/browse/singapore",
-      "title": "Quant Jobs & Internships in Singapore | Quant Blueprint",
+      "url": "https://sg.linkedin.com/jobs/startup-internship-singapore-jobs",
+      "title": "Startup Internship Singapore Jobs in Singapore (3,000+ Open Roles ...",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://www.glassdoor.sg/Job/singapore-startup-intern-jobs-SRCH_IL.0,9_IC3235921_KO10,24.htm",
+      "title": "163 Startup intern jobs in Singapore - Glassdoor",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://www.glassdoor.sg/Job/-startup-internship-jobs-SRCH_KO0,19.htm",
+      "title": "159 Startup internship jobs in Singapore | Glassdoor",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://careers.hpe.com/us/en/students-graduates-singapore",
+      "title": "Students & Graduates Singapore - careers.hpe.com",
       "reason": "No single JobPosting on page; manual review required"
     },
     {
-      "url": "https://optiver.com/join-us/jobs/trading/singapore/quantitative-trading-internship-singapore-2027/",
-      "title": "Quantitative Trading Internship (Singapore) - 2027",
-      "reason": "Missing job facts; manual review required"
-    },
-    {
-      "url": "https://sg.jobstreet.com/quantitative-analyst-entry-level-jobs",
-      "title": "654 Quantitative Analyst Entry Level jobs in Singapore",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://sg.jobstreet.com/quantitative-graduate-jobs",
-      "title": "Quantitative Graduate Jobs in Singapore (with Salaries) - Dec 2026 ...",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://sg.linkedin.com/jobs/graduate-quantitative-analyst-jobs",
-      "title": "Graduate Quantitative Analyst Jobs in Singapore (2,000+ Open Roles ...",
+      "url": "https://www.tech.gov.sg/careers/students-and-graduates/internships/",
+      "title": "Internships | Government Technology Agency of Singapore (GovTech Singapore)",
       "reason": "No single JobPosting on page; manual review required"
     },
     {
-      "url": "https://sg.indeed.com/q-entry-level-quantitative-analyst-jobs.html?vjk=a1008f4c93e09430",
-      "title": "200+ Entry Level Quantitative Analyst Jobs, Employment ... - Indeed",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://www.glassdoor.sg/Job/entry-level-quantitative-analyst-jobs-SRCH_KO0,32.htm",
-      "title": "14 Entry level quantitative analyst jobs in Singapore",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://www.glassdoor.sg/Job/singapore-entry-level-quantitative-analyst-jobs-SRCH_IL.0,9_IC3235921_KO10,42.htm",
-      "title": "14 Entry level quantitative analyst jobs in Singapore",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://sg.indeed.com/Quantitative-Analyst-jobs-in-Singapore",
-      "title": "394 Quantitative Analyst  jobs  available in  Singapore  on Indeed.com. Apply to Quantitative Analyst, Director of Quantitative Research, Junior Researcher and more!",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://sg.jobstreet.com/finance-internship-jobs",
-      "title": "Finance Internship Jobs in Singapore (with Salaries) - Jobstreet",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://sg.linkedin.com/jobs/finance-internship-jobs",
-      "title": "Finance Internship Jobs in Singapore (1,000+ Open Roles) | LinkedIn",
+      "url": "https://www.sginnovate.com/apprenticeship/talent",
+      "title": "SGInnovate Summation Programme For Talent Beyond a typical tech  internship  in  Singapore , the Summation programme is designed to provide you with a specialised Deep Tech apprenticeship experience. Gain personalised mentorship while honing your skills in the fields of Artificial Intelligence, Biot",
       "reason": "No single JobPosting on page; manual review required"
     },
     {
-      "url": "https://sg.jobstreet.com/banking-and-finance-internship-jobs",
-      "title": "964 Banking And Finance Internship jobs in Singapore",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://sg.linkedin.com/jobs/finance-intern-%28internship%29-jobs",
-      "title": "Finance Intern (internship) Jobs in Singapore (1,000+ Open Roles ...",
+      "url": "https://www.tech.gov.sg/careers/students-and-graduates/overview/",
+      "title": "Overview of Student and Graduate Programmes - Tech",
       "reason": "No single JobPosting on page; manual review required"
     },
     {
-      "url": "https://www.glassdoor.sg/Job/singapore-finance-internship-jobs-SRCH_IL.0,9_IC3235921_KO10,28.htm",
-      "title": "635 Finance internship jobs in Singapore - Glassdoor",
+      "url": "https://internships.tech.gov.sg/",
+      "title": "GovTech Singapore Summer Internships 2026 — Apply Now",
       "reason": "Page unavailable; manual review required"
     },
     {
-      "url": "https://yourfinancejob.com/finance-summer-internships-in-singapore",
-      "title": "Finance summer internships in Singapore. - Your Finance Job",
+      "url": "https://www.mddi.gov.sg/join-us/internship/",
+      "title": "MDDI internship programme | Ministry of Digital Development and Information",
       "reason": "No single JobPosting on page; manual review required"
     },
     {
-      "url": "https://jobs.careers.gov.sg/jobs/hrp/18288629/005056a3-53e2-1fd1-bdae-db0e4a44340e",
-      "title": "[MOF Summer Internship] Intern, Reserves & Investment | Careers@Gov",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://sg.prosple.com/finance-internships-singapore",
-      "title": "Finance Internships in Singapore (638 open now!)",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://www.glassdoor.com/Job/finance-internship-jobs-SRCH_IM1123_KO0,18.htm",
-      "title": "207 Finance internship jobs in Singapore, Singapore - Glassdoor",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://www.tracker.sg/collections/finance-internships-students-singapore",
-      "title": "Finance Internships for Singapore Students 2026 — tracker.sg",
+      "url": "https://www.csit.gov.sg/join-us/internships",
+      "title": "CSIT | Internships",
       "reason": "No single JobPosting on page; manual review required"
     },
     {
-      "url": "https://sg.jobstreet.com/fresh-graduate-finance-jobs",
-      "title": "1,566 Fresh Graduate Finance jobs in Singapore - JobStreet.com",
+      "url": "https://jobs.careers.gov.sg/?t=Internship",
+      "title": "\n                            jobs.careers.gov.sg/?t=Internship\n                          ",
       "reason": "Page unavailable; manual review required"
     },
     {
-      "url": "https://sg.jobstreet.com/entry-level-finance-jobs",
-      "title": "Entry Level Finance Jobs in Singapore (with Salaries) - Dec 2026 ...",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://sg.indeed.com/Finance-Graduate-jobs-in-Singapore",
-      "title": "Finance Graduate Job in Singapore (with Salaries) - Indeed",
-      "reason": "Page unavailable; manual review required"
-    },
-    {
-      "url": "https://sg.linkedin.com/jobs/entry-level-finance-jobs",
-      "title": "Entry Level Finance Jobs in Singapore (3,000+ Open Roles) | LinkedIn",
+      "url": "https://www.htx.gov.sg/join-us/internships",
+      "title": "HTX | Internships",
       "reason": "No single JobPosting on page; manual review required"
     },
     {
-      "url": "https://sg.indeed.com/entry-level-finance-jobs",
-      "title": "Entry Level Finance Jobs (with Salaries) - Indeed",
+      "url": "https://www.jorb.ai/firms/govtech-singapore",
+      "title": "GovTech Singapore internships and graduate programmes",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://www.swda.gov.sg/home/individuals/attachment-placement-programmes/graduate-industry-traineeships",
+      "title": "SWDA | Graduate Industry Traineeships (GRIT) Programme",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://www.careers.gov.sg/join-us/early-careers/",
+      "title": "Whether you're seeking your first full-time role or an  internship , the  Singapore  Public Service offers diverse opportunities to shape not just the future of our nation, but your own journey as well. We have 2,000 immediate vacancies for fresh  graduates , which you can explore by job types throu",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://sg.linkedin.com/jobs/data-internship-jobs",
+      "title": "Data Internship Jobs in Singapore (1,000+ Open Roles) | LinkedIn",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://sg.jobstreet.com/data-intern-jobs",
+      "title": "Data Intern Jobs in Singapore (with Salaries) - Dec 2026 | Jobstreet",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.jobstreet.com/data-analyst-internship-jobs",
+      "title": "Data Analyst Internship Jobs in Singapore (with Salaries ...",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.linkedin.com/jobs/data-analyst-intern-jobs",
+      "title": "Data Analyst Intern Jobs in Singapore (1,000+ Open Roles) | LinkedIn",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://internship.sg/",
+      "title": "Internship.sg: Internships in Singapore (Dec 2026)",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://internship.sg/categories/data_science",
+      "title": "Data Science Internships in Singapore · Internship.sg",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://www.glassdoor.sg/Job/singapore-data-analyst-intern-jobs-SRCH_IL.0,9_IC3235921_KO10,29.htm",
+      "title": "134 Data analyst intern jobs in Singapore - Glassdoor",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://www.dis.gov.sg/careers/internship/",
+      "title": "Internship | The Digital and Intelligence Service",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://ph.jobstreet.com/Data-Analytics-Intern-jobs/in-Singapore",
+      "title": "1,041 Data Analytics Intern jobs in Singapore - Jobstreet",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://www.sginnovate.com/careers/intern-data-analytics",
+      "title": "Intern, Data Analytics - SGInnovate",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://sg.jobstreet.com/data-scientist-entry-level-jobs",
+      "title": "1,048 Data Scientist Entry Level jobs in Singapore",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.jobstreet.com/entry-level-data-analyst-jobs",
+      "title": "1,086 Entry Level Data Analyst jobs in Singapore",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.linkedin.com/jobs/entry-level-data-analyst-jobs",
+      "title": "Entry Level Data Analyst Jobs in Singapore (3,000+ Open Roles ...",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.linkedin.com/jobs/graduate-data-scientist-jobs",
+      "title": "Graduate Data Scientist Jobs in Singapore (2,000+ Open Roles) - LinkedIn",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://sg.indeed.com/Data-Analyst-Entry-Level-jobs-in-Singapore",
+      "title": "Data Analyst Entry Level jobs in Singapore - Indeed",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.indeed.com/entry-level-data-analyst-jobs-in-Singapore",
+      "title": "entry level data analyst jobs in Singapore - Indeed",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://www.glassdoor.com/Job/singapore-entry-level-data-analyst-jobs-SRCH_IL.0,9_IN217_KO10,34.htm",
+      "title": "43 Entry level data analyst jobs in Singapore - Glassdoor",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://www.glassdoor.sg/Job/singapore-data-analyst-fresh-graduate-jobs-SRCH_IL.0,9_IC3235921_KO10,37.htm",
+      "title": "80 Data analyst fresh graduate jobs in Singapore - Glassdoor",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://grad.jobs/jobs/location/singapore",
+      "title": "Singapore Graduate Jobs - Find Entry-Level Tech Jobs - grad.jobs",
+      "reason": "No single JobPosting on page; manual review required"
+    },
+    {
+      "url": "https://www.glassdoor.com/Job/singapore-data-analyst-entry-level-jobs-SRCH_IL.0,9_IC3235921_KO10,34.htm",
+      "title": "49 Data analyst entry level jobs in Singapore - Glassdoor",
+      "reason": "Page unavailable; manual review required"
+    },
+    {
+      "url": "https://sg.jobstreet.com/internship-data-analysis-jobs",
+      "title": "1,643 Internship Data Analysis jobs in Singapore",
       "reason": "Page unavailable; manual review required"
     }
   ],
   "providers_used": [
     "duckduckgo"
   ],
-  "queries_succeeded": 8,
+  "queries_succeeded": 7,
   "queries_total": 24,
-  "last_success": "2026-12-20T20:11:47+00:00",
-  "query_cursor": 12,
+  "last_success": "2026-12-22T01:51:33+00:00",
+  "query_cursor": 36,
   "pending": []
 }
