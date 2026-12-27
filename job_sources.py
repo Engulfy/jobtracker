@@ -1,8 +1,10 @@
 """Public employer career-site connectors (no accounts or credentials)."""
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+import json
 from html.parser import HTMLParser
 import re
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin
 
 
 def record(source, provider, job_id, title, location, description, url, **extra):
@@ -193,3 +195,178 @@ def fetch_google(session, source):
         if not re.search(r'aria-label="(?:Go to )?[Nn]ext(?: page)?"', response.text):
             return out
     raise ValueError("Google exceeded 30 search pages")
+
+
+def pages(load, rows_key, total_key, id_key, max_pages=30):
+    """Only count a listing feed as complete after all advertised rows arrive."""
+    seen = set()
+    total = None
+    for page in range(max_pages):
+        data = load(page, len(seen))
+        rows = data.get(rows_key)
+        if not isinstance(rows, list) or not isinstance(data.get(total_key), int):
+            raise ValueError("Invalid search response")
+        if total is None:
+            total = data[total_key]
+        if total != data[total_key] or (not rows and len(seen) < total):
+            raise ValueError("Incomplete or changing search results")
+        for item in rows:
+            key = item[id_key]
+            if not key or key in seen:
+                raise ValueError("Repeated search result")
+            seen.add(key)
+            yield item
+        if len(seen) == total:
+            return
+    raise ValueError("Search exceeded page limit")
+
+
+def get_data(session, url, **params):
+    response = session.get(url, params=params, timeout=15)
+    response.raise_for_status()
+    data = response.json()
+    if not isinstance(data, dict):
+        raise ValueError("Expected a JSON object")
+    return data
+
+
+MCF_COMPANIES = {
+    "FACEBOOK SINGAPORE": "Meta", "JPMORGAN CHASE BANK, N.A.": "JPMorgan",
+    "ANTHROPIC SINGAPORE": "Anthropic", "GOOGLE ASIA PACIFIC": "Google",
+    "APPLE SOUTH ASIA": "Apple", "AMAZON WEB SERVICES SINGAPORE": "Amazon / AWS",
+    "NETFLIX SINGAPORE": "Netflix",
+    "OVERSEA-CHINESE BANKING CORPORATION LIMITED": "OCBC",
+}
+
+
+def fetch_mcf(session, source):
+    """Singapore's MyCareersFuture exposes the minimum experience separately."""
+    def load(page, offset):
+        return get_data(session, "https://api.mycareersfuture.gov.sg/v2/jobs",
+                        limit=50, page=page, **source["filters"])
+
+    today = datetime.now(timezone(timedelta(hours=8))).date().isoformat()
+    out = []
+    for job in pages(load, "results", "total", "uuid"):
+        meta = job["metadata"]
+        if (job["status"]["jobStatus"] not in ("Open", "Re-open") or meta.get("deletedAt")
+                or (job.get("address") or {}).get("isOverseas") is not False
+                or (meta.get("expiryDate") and meta["expiryDate"][:10] < today)):
+            continue
+        company = (job.get("hiringCompany") or job.get("postedCompany") or {}).get("name")
+        link = meta.get("jobDetailsUrl") or ""
+        if not company or not link.startswith("https://www.mycareersfuture.gov.sg/job/"):
+            continue
+        minimum = job.get("minimumYearsExperience")
+        entry = record(source, "MyCareersFuture", job["uuid"], job["title"], "Singapore",
+                       job.get("description") or "", link,
+                       minimum_years=int(minimum) if str(minimum).isdigit() else None,
+                       discipline=" ".join(c["category"] for c in job.get("categories") or []),
+                       experience_level=" ".join(c["position"] for c in job.get("positionLevels") or []),
+                       valid_through=meta.get("expiryDate") or "")
+        # Searches overlap. One requisition must always retain the same delivery ID.
+        company = re.sub(r"\s+(?:PTE\.? LTD\.?|PRIVATE LIMITED)$", "", company, flags=re.I)
+        company = MCF_COMPANIES.get(company.upper(), company)
+        entry.update(uid="mcf:" + job["uuid"], company=company,
+                     posted_at=meta.get("newPostingDate") or "",
+                     employment_type=" ".join(c["employmentType"] for c in job.get("employmentTypes") or []))
+        out.append(entry)
+    return out
+
+
+def apple_data(session, url, **params):
+    response = session.get(url, params=params, timeout=15)
+    response.raise_for_status()
+    # Decode the public page's initial search data without executing JavaScript.
+    match = re.search(r"window\.__staticRouterHydrationData\s*=\s*JSON\.parse\(\s*", response.text)
+    if not match:
+        raise ValueError("Missing Apple Jobs page data")
+    value, _ = json.JSONDecoder().raw_decode(response.text, match.end())
+    return json.loads(value)["loaderData"]
+
+
+def fetch_apple(session, source, candidate_filter):
+    base = "https://jobs.apple.com/en-sg/"
+
+    def load(page, offset):
+        return apple_data(session, base + "search", location="singapore-SGP", page=page + 1)["search"]
+
+    def detail(job):
+        url = base + "details/" + quote(job["id"], safe="") + "/" + quote(job["transformedPostingTitle"], safe="")
+        data = apple_data(session, url)["jobDetails"]["jobsData"]
+        if data["jobNumber"] != job["id"]:
+            raise ValueError("Unexpected Apple job detail")
+        location = "; ".join(loc.get("countryName") or loc.get("name") or "" for loc in job["locations"])
+        description = " ".join(data.get(k) or "" for k in
+                               ("jobSummary", "description", "minimumQualifications", "preferredQualifications"))
+        entry = record(source, "Apple", job["id"], data["postingTitle"], location, description, url)
+        entry.update(posted_at=data.get("postDateInGMT") or "", employment_type=data.get("employmentType") or "")
+        return entry
+
+    jobs = [j for j in pages(load, "searchResults", "totalRecords", "id")
+            if j.get("postExternal") is not False and candidate_filter(j["postingTitle"])]
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        return list(pool.map(detail, jobs))
+
+
+def fetch_netflix(session, source, candidate_filter):
+    base = "https://explore.jobs.netflix.net/api/apply/v2/jobs"
+
+    def load(page, offset):
+        return get_data(session, base, domain="netflix.com", location="Singapore", start=offset, num=10)
+
+    out = []
+    for job in pages(load, "positions", "count", "id"):
+        if job.get("isPrivate") or not candidate_filter(job["name"]):
+            continue
+        details = get_data(session, f"{base}/{job['id']}", domain="netflix.com")
+        if details["id"] != job["id"] or details.get("isPrivate"):
+            raise ValueError("Unexpected Netflix job detail")
+        out.append(record(source, "Netflix", job["id"], details["name"],
+                          "; ".join(details.get("locations") or [details["location"]]),
+                          details["job_description"], details["canonicalPositionUrl"]))
+    return out
+
+
+def fetch_careers_gov(session, source):
+    """Read the listing array embedded in the public Careers@Gov home page."""
+    root = "https://jobs.careers.gov.sg/"
+    response = session.get(root, headers={"Accept": "text/html"}, timeout=25)
+    response.raise_for_status()
+    # Next.js streams JSON strings across multiple script tags. Never execute them.
+    decoder = json.JSONDecoder()
+    raw = response.content.decode("utf-8")
+    chunks = (decoder.raw_decode(raw, m.end())[0]
+              for m in re.finditer(r"self\.__next_f\.push\(\[1,\s*", raw))
+    data = "".join(chunks)
+    match = re.search(r'"jobs"\s*:\s*(?=\[)', data)
+    if not match:
+        raise ValueError("Missing Careers@Gov listings")
+    jobs, _ = decoder.raw_decode(data, match.end())
+    if not isinstance(jobs, list) or not jobs:
+        raise ValueError("Empty Careers@Gov listing feed")
+    singapore = timezone(timedelta(hours=8))
+    today = datetime.now(singapore).date()
+    out = []
+    for job in jobs:
+        if job["isAvailable"] is not True:
+            continue
+        closing = job.get("closingTimestamp")
+        # The board uses year 9999 for ongoing listings.
+        deadline = None
+        if isinstance(closing, (int, float)) and 0 < closing < 253370764800000:
+            deadline = (datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(milliseconds=closing)).astimezone(singapore).date()
+            if deadline < today:
+                continue
+        path = f"{job['jobSource']}/{job['id']}"
+        if not re.fullmatch(r"[\w-]+(?:/[\w-]+)+", path):
+            raise ValueError("Unrecognised Careers@Gov job path")
+        levels = job.get("experienceLevels") or []
+        minimums = [int(m[1]) for level in levels if (m := re.match(r">?\s*(\d+)", level))]
+        entry = record(source, "Careers@Gov", path, job["name"], "Singapore",
+                       job.get("oneLinerDesc") or "", root + "jobs/" + path,
+                       discipline=job.get("department") or "", minimum_years=min(minimums, default=None),
+                       valid_through=deadline.isoformat() if deadline else "")
+        entry.update(company=job["agency"], employment_type=job.get("employmentType") or "")
+        out.append(entry)
+    return out

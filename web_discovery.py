@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from html import unescape
 from html.parser import HTMLParser
+from itertools import zip_longest
 import ipaddress
 import json
 import os
@@ -17,7 +18,15 @@ import requests
 UTC = timezone.utc
 MAX_BYTES = 2 * 1024 * 1024
 TRACKING = re.compile(r"^(?:utm_|gclid$|fbclid$|msclkid$)", re.I)
-JOB_WORDS = re.compile(r"\b(?:interns?|internships?|graduates?|graduating|grads?|new[ -]grad|junior|early.career|entry.level|apprentice|trainee)\b", re.I)
+JOB_WORDS = re.compile(
+    r"\b(?:interns?|internships?|graduates?|graduating|grads?|new[ -]grad|junior|early.careers?|"
+    r"entry.level|apprentice(?:ship)?|trainee|(?:summer|full.time|off.cycle) analyst|"
+    r"(?:talent|analyst|management|technology) (?:development )?program(?:me)?|"
+    r"no (?:prior )?experience|[012]\s*(?:[-–—]|to)\s*\d+\s*(?:yrs?|years?|yoe))\b", re.I)
+# A specific role can have its experience requirement only on the detail page.
+ROLE_WORDS = re.compile(
+    r"\b(?:swe|sde|software engineer|data (?:analyst|scientist|engineer)|(?:ai|ml|machine learning) engineer|"
+    r"economist|(?:investment banking|finance|financial|quantitative|business intelligence) analyst)\b", re.I)
 SG = re.compile(r"\bsingapore\b|\bsg\b", re.I)
 
 
@@ -114,7 +123,8 @@ class Page(HTMLParser):
 
 
 def relevant(result):
-    return bool(JOB_WORDS.search(result["title"] + " " + result.get("snippet", "")))
+    title = result["title"]
+    return bool(JOB_WORDS.search(title + " " + result.get("snippet", "")) or ROLE_WORDS.search(title))
 
 
 def search(session, query, provider):
@@ -146,8 +156,13 @@ def search(session, query, provider):
     page.feed(raw)
     results = []
     for href, title in page.links:
+        if not href:
+            continue
         parts = urlsplit(urljoin("https://duckduckgo.com", href))
         target = parse_qs(parts.query).get("uddg", [""])[0]
+        if not target and parts.scheme in ("http", "https") and parts.hostname and not (
+                parts.hostname == "duckduckgo.com" or parts.hostname.endswith(".duckduckgo.com")):
+            target = parts.geturl()
         if target and title.strip():
             results.append({"url": target, "title": title, "snippet": ""})
     if not results and "No results" not in raw:
@@ -248,11 +263,19 @@ def parse_postings(raw, url, now):
     title, description = text(posting.get("title")), text(posting.get("description"))
     if not all((company, title, description, location)):
         return [], "Missing job facts; manual review required"
+    requirements = posting.get("experienceRequirements")
+    if isinstance(requirements, dict):
+        months = requirements.get("monthsOfExperience")
+        level = text(requirements.get("description"))
+    else:
+        months, level = None, text(requirements)
+    description = " ".join(filter(None, (description, text(posting.get("qualifications")), level)))
     canonical = canonical_url(url)
     row = dict(uid="web:" + sha256(canonical.encode()).hexdigest()[:24], source="web",
                provider="Web discovery", title=title, company=company, location=location,
                description=description, url=canonical, posted_at=posted.isoformat() if posted else "",
                updated_at="", employment_type=text(posting.get("employmentType")),
+               minimum_years=int(months) / 12 if str(months).isdigit() else None,
                verification="Public page JobPosting checked; employer availability not guaranteed",
                verified_at=now.isoformat(), valid_through=deadline.isoformat() if deadline else "")
     return [row], "checked"
@@ -274,7 +297,17 @@ def discover(session, config, db, timestamp, eligible):
                  page_failures=0, matched=0, uncertain=[], providers_used=[])
     all_queries = list(dict.fromkeys(options.get("queries", [])))
     cursor = int(state.get("query_cursor", 0)) % max(1, len(all_queries))
-    queries = (all_queries[cursor:] + all_queries[:cursor])[:24]
+    priority = list(dict.fromkeys(options.get("daily_queries", [])))[:10]
+    # Rotate the search field daily for each board without displacing employer searches.
+    topics = options.get("board_queries", [])
+    boards = options.get("job_boards", [])[:6]
+    board_queries = []
+    if topics and boards:
+        start = int(state.get("board_cursor", 0))
+        board_queries = [f"site:{board} Singapore {topics[(start + i) % len(topics)]}"
+                         for i, board in enumerate(boards)]
+        state["board_cursor"] = (start + 1) % len(topics)
+    queries = board_queries + priority + (all_queries[cursor:] + all_queries[:cursor])[:24]
     limit = min(120, max(1, int(options.get("max_pages", 80))))
     deadline = time.monotonic() + min(600, max(15, float(options.get("max_seconds", 300))))
     search_deadline = time.monotonic() + max(5, (deadline - time.monotonic()) / 2)
@@ -288,12 +321,14 @@ def discover(session, config, db, timestamp, eligible):
     for result in state.pop("pending", []):
         candidates.setdefault(result["url"], result)
     completed = 0
+    discovered = {}
     for query in queries:
         if time.monotonic() >= search_deadline:
             state["failed_queries"].append(query)
             continue
         # Rotate even failed attempts so a blocked query cannot starve the rest.
-        state["query_cursor"] = (all_queries.index(query) + 1) % len(all_queries)
+        if query in all_queries:
+            state["query_cursor"] = (all_queries.index(query) + 1) % len(all_queries)
         try:
             results, provider = search_query(session, query, options.get("provider", "auto"))
             completed += 1
@@ -302,14 +337,19 @@ def discover(session, config, db, timestamp, eligible):
             for result in results:
                 try:
                     url = canonical_url(result["url"])
-                    candidates.setdefault(url, {"url": url, "title": result["title"][:300]})
+                    discovered.setdefault(url, {"url": url, "title": result["title"][:300]})
                 except ValueError:
                     continue
         except (ValueError, requests.RequestException):
             state["failed_queries"].append(query)
         time.sleep(0.25)
+    # Interleave the deferred queue with fresh results so old links cannot starve discovery.
+    fresh_links = (item for url, item in discovered.items() if url not in candidates)
+    links = zip_longest(candidates.values(), fresh_links)
+    ordered = (item for pair in links for item in pair if item is not None)
     rows, pending = [], []
-    for url, result in candidates.items():
+    for result in ordered:
+        url = result["url"]
         if state["checked_pages"] >= limit or time.monotonic() >= deadline:
             pending.append(result)
             continue

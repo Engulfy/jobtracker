@@ -74,11 +74,16 @@ configure GitHub or activate the hosted agent.
   successful cloud scan. Failed scans preserve listings and retry next run.
 - Every open qualifying role is queued on first activation, including existing listings.
   Subsequent alerts include newly discovered and reopened roles. No profile ranking
-  or shortlist limit applies. Messages are batched, with up to 20 batches per run;
-  remaining events stay queued and are retried every run, even without a fresh scan.
+  or shortlist limit applies. Each #Intern or #Grad message groups up to eight linked
+  titles by field and employer, with higher-ranked openings first. Regular runs send up to five opening messages. Manual reposts
+  send up to 20 per run. Remaining events stay queued even without a fresh scan.
 - Each successful batch is recorded in encrypted state. Failed sends remain pending.
   A crash after delivery but before state persistence can cause duplicate messages.
-- Automatic daily digests show public opening counts and employer totals without AI.
+- Daily picks can repeat previously announced graduate jobs without changing delivery receipts.
+  The bot chooses up to six roles last seen within three days, with one per employer and
+  up to two per field. It marks deadlines within three days and skips expired roles.
+  Employer preferences, title matches and experience requirements influence the order.
+  These are public rules. No private profile or AI calls are needed.
   Use `/digest` in the owner's private bot chat for source failures and coverage diagnostics.
 - A daily public-web pass searches beyond the employer list and checks individual
   job pages before adding roles. `/discoveries` lists uncertain results separately.

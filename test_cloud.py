@@ -40,6 +40,7 @@ class CloudTests(unittest.TestCase):
             agent.repost_openings(bot, telegram, 'run1')
             telegram.send.assert_called_once()
             self.assertIn('#Intern', telegram.send.call_args.args[0])
+            self.assertTrue(telegram.send.call_args.kwargs['formatted'])
             self.assertEqual(json.loads(self.store.setting('repost_openings_v1'))['pending'], [])
             agent.repost_openings(bot, telegram, 'run1')
             agent.notify_openings(bot, telegram)
@@ -208,9 +209,7 @@ class CloudTests(unittest.TestCase):
         bot = agent.Agent(self.store, self.ai)
         with patch.object(self.store, 'jobs', return_value=jobs):
             self.assertEqual(agent.digest(bot, public=True),
-                             'Singapore tech openings: 3 open monitored roles\n'
-                             'Internships: 1\nGraduate / entry-level: 2\n'
-                             'Employers with openings: 2')
+                             '🇸🇬 <b>Singapore · Daily picks</b>\n2 #Grad  ·  1 #Intern  ·  2 employers')
 
     def test_all_openings_retry_and_reopen_without_profile(self):
         jobs = {str(i): {"uid": str(i), "title": "IT Intern " + "x" * 120,
@@ -242,7 +241,7 @@ class CloudTests(unittest.TestCase):
         with patch.object(agent, "scan"), patch.object(agent, "digest", return_value="Coverage") as digest, \
              patch.object(agent, "notify_openings") as notify:
             cloud.tick(bot, telegram, 200000)
-            telegram.send.assert_called_once_with("Coverage")
+            telegram.send.assert_called_once_with("Coverage", formatted=True)
             digest.assert_called_once_with(bot, public=True)
             notify.assert_called_once_with(bot, telegram)
 

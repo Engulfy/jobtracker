@@ -2,16 +2,93 @@
   "dashboard_url": "",
   "max_alerts_per_scan": 200,
   "priority_keywords": [
-    "data",
-    "data analysis",
-    "data science",
+    "software engineer",
+    "developer",
+    "SWE",
+    "SDE",
+    "machine learning",
     "AI",
+    "data scientist",
+    "data science",
+    "data analyst",
+    "data analytics",
+    "data engineer",
     "quant",
+    "quantitative",
     "finance",
-    "economics"
+    "financial",
+    "investment banking",
+    "economics",
+    "economist",
+    "graduate talent"
   ],
-  "priority_companies": [],
+  "priority_companies": [
+    "JPMorgan",
+    "J.P. Morgan",
+    "JPMorgan Chase",
+    "Meta",
+    "Facebook",
+    "Apple",
+    "Amazon / AWS",
+    "Amazon",
+    "Netflix",
+    "Google",
+    "Anthropic",
+    "OpenAI",
+    "Microsoft",
+    "NVIDIA",
+    "Databricks",
+    "TikTok",
+    "ByteDance",
+    "Stripe",
+    "Shopee",
+    "Grab",
+    "Palantir",
+    "Bloomberg",
+    "Jane Street",
+    "Citadel",
+    "Jump Trading",
+    "HRT",
+    "Optiver",
+    "Point72",
+    "GIC",
+    "Temasek",
+    "BlackRock",
+    "Goldman Sachs",
+    "Morgan Stanley",
+    "UBS",
+    "Barclays",
+    "Standard Chartered",
+    "Citi",
+    "DBS",
+    "OCBC",
+    "UOB",
+    "Visa",
+    "Mastercard",
+    "Monetary Authority of Singapore",
+    "Government Technology Agency",
+    "GovTech",
+    "OGP",
+    "Ministry of Trade and Industry",
+    "Economic Development Board",
+    "KPMG",
+    "Ministry of Energy, Trade and Industry",
+    "CSIT",
+    "Centre for Strategic Infocomm Technologies",
+    "QRT",
+    "Squarepoint",
+    "Airwallex",
+    "Hubble",
+    "Sea Limited",
+    "Salesforce",
+    "IMDA"
+  ],
   "sources": [
+    {
+      "type": "careersgov",
+      "slug": "singapore",
+      "company": "Careers@Gov"
+    },
     {
       "type": "lever",
       "slug": "palantir",
@@ -362,6 +439,153 @@
       "slug": "opengovernmentproducts",
       "base_url": "https://careers.open.gov.sg",
       "company": "OGP"
+    },
+    {
+      "type": "greenhouse",
+      "slug": "anthropic",
+      "company": "Anthropic"
+    },
+    {
+      "type": "ashby",
+      "slug": "openai",
+      "company": "OpenAI"
+    },
+    {
+      "type": "greenhouse",
+      "slug": "databricks",
+      "company": "Databricks"
+    },
+    {
+      "type": "apple",
+      "slug": "apple",
+      "company": "Apple"
+    },
+    {
+      "type": "netflix",
+      "slug": "netflix",
+      "company": "Netflix"
+    },
+    {
+      "type": "mcf",
+      "slug": "jpmorgan",
+      "company": "MyCareersFuture",
+      "filters": {
+        "search": "JPMorgan"
+      }
+    },
+    {
+      "type": "mcf",
+      "slug": "meta",
+      "company": "MyCareersFuture",
+      "filters": {
+        "search": "Facebook Singapore"
+      }
+    },
+    {
+      "type": "mcf",
+      "slug": "anthropic",
+      "company": "MyCareersFuture",
+      "filters": {
+        "search": "Anthropic"
+      }
+    },
+    {
+      "type": "mcf",
+      "slug": "amazon",
+      "company": "MyCareersFuture",
+      "filters": {
+        "search": "Amazon Web Services"
+      }
+    },
+    {
+      "type": "mcf",
+      "slug": "google",
+      "company": "MyCareersFuture",
+      "filters": {
+        "search": "Google Asia Pacific"
+      }
+    },
+    {
+      "type": "mcf",
+      "slug": "apple",
+      "company": "MyCareersFuture",
+      "filters": {
+        "search": "Apple South Asia"
+      }
+    },
+    {
+      "type": "mcf",
+      "slug": "netflix",
+      "company": "MyCareersFuture",
+      "filters": {
+        "search": "Netflix"
+      }
+    },
+    {
+      "type": "mcf",
+      "slug": "talent",
+      "company": "MyCareersFuture",
+      "filters": {
+        "search": "graduate talent programme"
+      }
+    },
+    {
+      "type": "mcf",
+      "slug": "graduate",
+      "company": "MyCareersFuture",
+      "filters": {
+        "search": "graduate programme"
+      }
+    },
+    {
+      "type": "mcf",
+      "slug": "datascience",
+      "company": "MyCareersFuture",
+      "filters": {
+        "search": "data scientist"
+      }
+    },
+    {
+      "type": "mcf",
+      "slug": "dataanalyst",
+      "company": "MyCareersFuture",
+      "filters": {
+        "search": "data analyst"
+      }
+    },
+    {
+      "type": "mcf",
+      "slug": "economics",
+      "company": "MyCareersFuture",
+      "filters": {
+        "search": "economist"
+      }
+    },
+    {
+      "type": "mcf",
+      "slug": "ai",
+      "company": "MyCareersFuture",
+      "filters": {
+        "search": "AI engineer"
+      }
+    },
+    {
+      "type": "mcf",
+      "slug": "tech",
+      "company": "MyCareersFuture",
+      "filters": {
+        "categories": "Information Technology",
+        "positionLevels": "Fresh/entry level"
+      }
+    },
+    {
+      "type": "mcf",
+      "slug": "finance",
+      "company": "MyCareersFuture",
+      "filters": {
+        "categories": "Banking and Finance",
+        "positionLevels": "Fresh/entry level"
+      }
     }
   ],
   "adzuna_queries": [
@@ -406,7 +630,14 @@
     "finance intern",
     "finance graduate",
     "economics intern",
-    "economics graduate"
+    "economics graduate",
+    "graduate talent programme",
+    "management associate programme",
+    "graduate analyst",
+    "graduate software engineer",
+    "graduate business intelligence",
+    "graduate investment banking",
+    "graduate quantitative analyst"
   ],
   "summary_interval_hours": 24,
   "adzuna_companies": [
@@ -453,13 +684,14 @@
     "DBS",
     "OCBC",
     "UOB",
-    "Standard Chartered"
+    "Standard Chartered",
+    "Anthropic"
   ],
   "web_discovery": {
     "enabled": true,
     "provider": "auto",
     "interval_hours": 24,
-    "max_pages": 80,
+    "max_pages": 110,
     "max_seconds": 300,
     "queries": [
       "site:linkedin.com/jobs/view Singapore software engineer internship graduate junior",
@@ -503,7 +735,54 @@
       "site:linkedin.com/jobs/view Singapore finance intern graduate",
       "Singapore economics internship careers",
       "Singapore economics graduate entry level jobs",
-      "site:linkedin.com/jobs/view Singapore economics intern graduate"
+      "site:linkedin.com/jobs/view Singapore economics intern graduate",
+      "Singapore business intelligence analytics graduate programme",
+      "Singapore graduate data scientist \"0-2 years\" machine learning",
+      "Singapore \"0 to 5 years\" software engineer developer",
+      "Singapore \"no experience required\" AI engineer entry level",
+      "Singapore investment banking full time analyst programme",
+      "Singapore graduate economics research analyst economist",
+      "Singapore quant trader graduate programme",
+      "Singapore management associate programme bank digital technology",
+      "Singapore entry level credit risk analyst treasury",
+      "Singapore AI research scientist new grad machine learning",
+      "Singapore early careers asset management wealth management graduate",
+      "Singapore SWE new grad SDE university graduate",
+      "site:myworkdayjobs.com Singapore \"graduate\" AI engineer data analyst",
+      "site:myworkdayjobs.com Singapore graduate banking investment analyst",
+      "Singapore JPMorgan Chase software engineer analyst graduate programme",
+      "Singapore Meta Facebook data scientist software engineer university graduate",
+      "Singapore OCBC DBS UOB graduate talent programme technology",
+      "Singapore NVIDIA Micron graduate software engineer machine learning"
+    ],
+    "daily_queries": [
+      "site:jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/job Singapore \"analyst\" program",
+      "site:metacareers.com Singapore \"University Grad\" software engineer",
+      "site:jobs.apple.com Singapore graduate software engineer internship",
+      "site:explore.jobs.netflix.net Singapore data science analyst intern",
+      "site:job-boards.greenhouse.io/anthropic Singapore early career AI research",
+      "site:amazon.jobs Singapore graduate software development engineer",
+      "site:google.com/about/careers Singapore university graduate software engineer",
+      "Singapore \"graduate talent programme\" technology finance banking",
+      "Singapore \"fresh graduates\" data analyst AI software engineer",
+      "Singapore \"0-3 years\" finance investment analyst economist"
+    ],
+    "job_boards": [
+      "sg.linkedin.com/jobs/view",
+      "sg.indeed.com/viewjob",
+      "glassdoor.sg/job-listing",
+      "sg.jobstreet.com/job",
+      "jobs.careers.gov.sg/jobs"
+    ],
+    "board_queries": [
+      "software engineer SWE new graduate",
+      "machine learning AI engineer graduate",
+      "data scientist data analyst fresh graduates",
+      "finance investment banking analyst graduate programme",
+      "economics economist quantitative research entry level",
+      "technology graduate talent programme",
+      "developer 0-3 years experience",
+      "business intelligence data engineering junior"
     ]
   }
 }

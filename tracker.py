@@ -19,10 +19,11 @@ from typing import Any
 
 import requests
 from health import observe
-from alert_format import grouped_batches
+from alert_format import grouped_batches, public_digest
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
-from job_sources import fetch_amazon, fetch_google, fetch_workday, fetch_recruitee
+from job_sources import (fetch_amazon, fetch_apple, fetch_careers_gov, fetch_google, fetch_mcf, fetch_netflix,
+                         fetch_workday, fetch_recruitee)
 from web_discovery import discover, canonical_url
 
 ROOT = Path(__file__).resolve().parent
@@ -33,7 +34,11 @@ HEADERS = {"User-Agent": "SGTechEarlyCareerTracker/1.0 (personal monitoring)", "
 # Match technologies in the actual job title, rather than any incidental skills
 # mentioned in a non-technical job's description.
 TECH = re.compile(
-    r"\b(?:software|developer|programmer|full[ -]?stack|front[ -]?end|back[ -]?end|"
+    r"\b(?:software|swe|sde|tech|technology|developer|programmer|full[ -]?stack|front[ -]?end|back[ -]?end|"
+    r"analytics|business intelligence|bi analyst|nlp|natural language processing|mlops|"
+    r"banking|private bank|investments?|asset management|wealth management|capital markets|"
+    r"global markets|equity research|trading|trader|treasury|(?:market|credit|model) risk|"
+    r"risk analyst|fintech|econometrics|"
     r"site reliability|\bsre\b|devops|cloud|platform|infrastructure|\binfra\b|"
     r"cyber(?:security)?|security|penetration|vulnerabilit\w*|malware|"
     r"data|finance|financial|economics?|economist|quant(?:itative)?|"
@@ -49,27 +54,45 @@ TECH = re.compile(
     r"security researcher|computing|web developer)\b",
     re.I,
 )
-INTERNSHIP = re.compile(r"\b(?:intern|interns|internship|internships|industrial attachment|co[ -]?op)\b", re.I)
+INTERNSHIP = re.compile(
+    r"\b(?:interns?|internships?|industrial attachment|co[ -]?op|(?:summer|off[ -]cycle) analyst)\b", re.I)
+PROGRAM = re.compile(
+    r"\b(?:(?:graduate|young|emerging|early|future|global|technology) talent|"
+    r"(?:graduate|management|analyst|talent|technology) (?:development |rotational )?program(?:me)?|"
+    r"management associate|apprenticeship|graduate associate|ventures graduate)\b", re.I)
 GRAD_TITLE = re.compile(
-    r"\b(?:new[ -]?grad(?:uate)?|graduate|graduating|fresh[ -]?grad(?:uate)?|"
-    r"university grad(?:uate)?|entry[ -]?level|early[ -]?career|junior|"
-    r"trainee|apprentice|associate|campus hire|analyst program(?:me)?)\b", re.I
-)
+    r"\b(?:(?:fresh|new|university)[ -]?grad(?:uate)?s?|graduates?|graduating|entry[ -]?level|"
+    r"early[ -]?careers?|junior|trainee|apprentice|associate|campus hire|full[ -]time analyst)\b", re.I)
 GRAD_DESCRIPTION = re.compile(
-    r"\b(?:recent (?:university )?graduate|fresh graduate|new graduate|"
-    r"entry[ -]?level|no (?:prior )?(?:work )?experience required|"
-    r"0\s*[-–to]{1,4}\s*2\s*years?|up to 2 years?|"
-    r"less than 2 years?|(?:graduat(?:ing|ed)|graduation) (?:in|between) 20\d{2})\b", re.I
-)
+    r"\b(?:(?:recent|fresh|new|university)[ -](?:university )?grad(?:uate)?s?|"
+    r"entry[ -]?level|early careers?|graduate (?:talent )?program(?:me)?|"
+    r"no (?:prior |previous )?(?:relevant |work |professional )?experience (?:is )?(?:required|needed|necessary)|"
+    r"(?:up to|less than) [12] years?|(?:graduat(?:ing|ed)|graduation(?: date)?) "
+    r"(?:in|between|of|by) (?:[a-z]+ )?20\d{2})\b", re.I)
 ENTRY_I = re.compile(r"\b(?:engineer|developer|scientist|analyst)\s+(?:i|1)\b", re.I)
 SENIOR = re.compile(r"\b(?:senior|sr\.?|staff|principal|lead|director|head of|vp|vice president|"
-                    r"managerial|engineering manager|manager,|architect|expert|chief|distinguished)\b", re.I)
+                    r"managerial|engineering manager|program(?:me)? manager|(?<!product )manager(?=\s*[,–-])|architect|expert|"
+                    r"chief|distinguished|avp|engineer (?:iii|iv|[3-9]))\b", re.I)
 SG = re.compile(r"\bsingapore\b|\bsg\b", re.I)
 TAG = re.compile(r"<[^>]+>")
 SPACE = re.compile(r"\s+")
-EARLY_EXPERIENCE = re.compile(
-    r"\b(?:[01]\s*(?:-|–|to)\s*[123]|[012])\s*\+?\s*years?\s+(?:of\s+)?"
-    r"(?:(?:relevant|professional|work|industry|software|engineering)\s+){0,3}experience\b", re.I)
+YEAR_RANGE = re.compile(r"\b(\d{1,2})\s*(?:[-–—~]|to)\s*\d+\s*(?:yrs?|years?)\b", re.I)
+EXPERIENCE = re.compile(
+    r"\b(?P<low>\d{1,2})(?:\s*(?:[-–—~]|to)\s*\d{1,2})?\s*\+?\s*"
+    r"(?:yoe|(?:years?|yrs?)['’]?(?:\s+of)?\s+"
+    r"(?:(?:relevant|professional|working|work|industry|software|engineering|development|related|prior|full-time|hands-on)\s+){0,4}"
+    r"(?:experience|exp)|(?:years?|yrs?)(?=\s+(?:in|as)\b))\b", re.I)
+
+
+OFF_TOPIC = re.compile(
+    r"\b(?:human resources|hr (?:assistant|executive|intern)|recruiter|sales (?:executive|trainee|"
+    r"development representative|personnel)|customer service|financial (?:planner|consultant|advis[eo]r)|"
+    r"security (?:guard|officer)|data entry|tech sales|overseas|physical security|lecturer|work-study diploma|industrial security|security outreach)\b", re.I)
+
+
+def candidate_title(title):
+    return (not SENIOR.search(title) and not OFF_TOPIC.search(title)
+            and bool(TECH.search(title) or PROGRAM.search(title)))
 
 
 def tidy(s: Any) -> str:
@@ -196,11 +219,12 @@ def fetch_smartrecruiters(session: requests.Session, source: dict) -> list[dict]
             loc = j.get("location") or {}
             location = ", ".join(str(loc.get(k) or "") for k in ("city", "region", "country"))
             title = j.get("name") or ""
-            if not SG.search(location) or not TECH.search(title) or SENIOR.search(title):
+            if not SG.search(location) or not candidate_title(title):
                 return str(j["id"]), ""
             # Explicit internship/graduate metadata already supplies eligibility.
             metadata = " ".join(str(j.get(k) or "") for k in ("experienceLevel", "typeOfEmployment"))
-            if INTERNSHIP.search(title + " " + metadata) or GRAD_TITLE.search(title + " " + metadata) or ENTRY_I.search(title):
+            if TECH.search(title) and (INTERNSHIP.search(title + " " + metadata)
+                                       or GRAD_TITLE.search(title + " " + metadata) or ENTRY_I.search(title)):
                 return str(j["id"]), ""
             detail = get_json(session, f"https://api.smartrecruiters.com/v1/companies/{slug}/postings/{j['id']}")
             sections = (detail.get("jobAd") or {}).get("sections") or {}
@@ -265,47 +289,100 @@ def fetch_adzuna(session: requests.Session, config: dict) -> list[dict]:
 def eligible(job: dict) -> bool:
     title, description = tidy(job.get("title")), tidy(job.get("description"))
     location = tidy(job.get("location"))
-    if not SG.search(location) or not TECH.search(title):
+    if not SG.search(location) or not candidate_title(title):
         return False
-    # A title with an explicitly senior scope is not an entry-level opportunity.
-    if SENIOR.search(title):
+    if re.search(r"\bmanager\b", title, re.I) and job.get("provider") == "Careers@Gov":
+        if not re.search(r"\b(?:graduate|trainee|junior|assistant manager|product manager)\b", title, re.I):
+            return False
+    # A generic graduate scheme must offer a relevant track.
+    if not TECH.search(title) and not TECH.search(description + " " + job.get("discipline", "")):
         return False
-    if INTERNSHIP.search(title) or INTERNSHIP.search(str(job.get("employment_type", ""))):
+    if (INTERNSHIP.search(title) or INTERNSHIP.search(str(job.get("employment_type", "")))
+            or INTERNSHIP.search(str(job.get("experience_level") or ""))):
         job["category"] = "Internship"
         return True
-    if (GRAD_TITLE.search(title) or ENTRY_I.search(title) or GRAD_DESCRIPTION.search(description)
-            or EARLY_EXPERIENCE.search(description)
-            or GRAD_TITLE.search(str(job.get("experience_level") or ""))):
+    minimum = job.get("minimum_years")
+    if re.search(r"\bmanager\b", title, re.I) and minimum != 0 and not GRAD_TITLE.search(title):
+        return False
+    if minimum is not None and minimum > 2:
+        return False
+    level = str(job.get("experience_level") or "")
+    if re.search(r"\b(?:senior|director|executive management|experienced professional)\b", level, re.I):
+        return False
+    years = [int(m["low"]) for m in EXPERIENCE.finditer(" ".join((title, description, level)))]
+    # A compact range can stand alone, e.g. "Experience: 0–5 years".
+    for field in (title, description, level):
+        years.extend(int(y) for y in YEAR_RANGE.findall(field))
+    graduate = GRAD_DESCRIPTION.search(description)
+    if years and min(years) > 2:
+        return False
+    if (minimum is not None or years or PROGRAM.search(title) or GRAD_TITLE.search(title)
+            or ENTRY_I.search(title) or graduate or GRAD_TITLE.search(level)):
         job["category"] = "New grad / entry-level"
         return True
     return False
 
 
 def priority(job: dict, config: dict) -> int:
-    title = job.get("title", "").lower()
-    score = 10 if job.get("category") == "New grad / entry-level" else 8
-    score += sum(3 for term in config.get("priority_keywords", [])
-                 if re.search(r"(?<!\w)" + re.escape(term.lower()) + r"(?!\w)", title))
-    score += 5 if job.get("company", "").casefold() in {s.casefold() for s in config.get("priority_companies", [])} else 0
+    """Public relevance estimate, independent of private profile and AI scores."""
+    title = job.get("title", "")
+    company = re.sub(r"[^\w]+", " ", job.get("company", "").casefold()).strip()
+    score = 10 if job.get("category") != "Internship" else 0
+    for employer in config.get("priority_companies", []):
+        key = re.sub(r"[^\w]+", " ", employer.casefold()).strip()
+        if key and (company == key or company.startswith(key + " ")):
+            score += 14
+            break
+    if any(re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", title, re.I)
+           for term in config.get("priority_keywords", [])):
+        score += 7
+    if PROGRAM.search(title) or re.search(r"\b(grad(?:uate)?s?|early careers?|entry.level|full.time analyst)\b", title, re.I):
+        score += 9
+    if job.get("minimum_years") == 0 or ENTRY_I.search(title):
+        score += 5
+    if job.get("provider") not in ("Web discovery", "Adzuna", "MyCareersFuture"):
+        score += 3
+    if re.search(r"\b(?:contract|temporary|sales|recruitment|technician|support|data cent(?:re|er))\b", title, re.I):
+        score -= 6
+    if re.search(r"\b(?:ph\.?d|doctorate|manager)\b", title, re.I):
+        score -= 8
     return score
 
 
+def ranked_jobs(jobs, config, now=None):
+    # Recompute so configuration changes apply even to already-delivered jobs.
+    ranked = [dict(job, score=priority(job, config)) for job in jobs]
+    today = (now or datetime.now(UTC)).astimezone(timezone(timedelta(hours=8))).date()
+    for job in ranked:
+        if job.get("valid_through"):
+            try:
+                days_left = (datetime.fromisoformat(job["valid_through"]).date() - today).days
+            except ValueError:
+                continue
+            if 0 <= days_left <= 3:
+                job["score"] += 4
+    return sorted(ranked, key=lambda job: (job["score"], job.get("posted_at") or job.get("first_seen", "")),
+                  reverse=True)
+
+
 def dedupe_run(rows: list[dict]) -> list[dict]:
-    """Deduplicate provider re-exports, keeping direct employer links ahead of Adzuna.
+    """Prefer employer links, then Careers@Gov, MyCareersFuture, Adzuna and web search.
 
     Never collapse two different requisition IDs from the *same* ATS: they may
     represent separate application cycles. Repeated IDs are always removed.
     """
     unique: dict[str, dict] = {}
-    for j in sorted(rows, key=lambda x: {"Adzuna": 1, "Web discovery": 2}.get(x.get("provider"), 0)):
+    priority = {"Careers@Gov": 1, "MyCareersFuture": 2, "Adzuna": 3, "Web discovery": 4}
+    for j in sorted(rows, key=lambda x: priority.get(x.get("provider"), 0)):
         unique.setdefault(j["uid"], j)
-    direct_signatures = set()
+
     def signature(j: dict) -> tuple[str, str]:
-        company = re.sub(r"\b(?:pte|ltd|limited|inc|technologies|technology|corp|corporation)\b", "", j["company"], flags=re.I)
+        company = {"Centre for Strategic Infocomm Technologies": "CSIT",
+                   "Government Technology Agency": "GovTech"}.get(j["company"], j["company"])
+        company = re.sub(r"\b(?:pte|ltd|limited|inc|technologies|technology|corp|corporation)\b", "", company, flags=re.I)
+        company = re.sub(r"\b(?:singapore|asia pacific|south asia)\b", "", company, flags=re.I)
         return re.sub(r"[^a-z0-9]", "", company.lower()), re.sub(r"[^a-z0-9]", "", j["title"].lower())
-    for job in unique.values():
-        if job["provider"] not in ("Adzuna", "Web discovery"):
-            direct_signatures.add(signature(job))
+
     preferred_urls = set()
     preferred_signatures = set()
     kept = []
@@ -314,13 +391,13 @@ def dedupe_run(rows: list[dict]) -> list[dict]:
             url = canonical_url(job["url"]) if job.get("url") else ""
         except ValueError:
             url = ""
-        if job["provider"] == "Web discovery" and (signature(job) in preferred_signatures or url in preferred_urls):
-            continue
-        if job["provider"] == "Adzuna" and signature(job) in direct_signatures:
+        if job["provider"] in priority and (
+                signature(job) in preferred_signatures or url in preferred_urls):
             continue
         kept.append(job)
-        if job["provider"] != "Web discovery" and url:
-            preferred_urls.add(url)
+        if job["provider"] != "Web discovery":
+            if url:
+                preferred_urls.add(url)
             preferred_signatures.add(signature(job))
     return kept
 
@@ -357,8 +434,13 @@ def reconcile(db: dict, fetched: list[dict], succeeded: set[str], now: str, conf
                        notified=False, event="New")
             db["jobs"][uid] = job
             created.append(job)
+    singapore_date = datetime.fromisoformat(now).astimezone(timezone(timedelta(hours=8))).date().isoformat()
     for uid, job in db["jobs"].items():
         if uid in seen:
+            continue
+        if (job.get("provider") in ("MyCareersFuture", "Careers@Gov") and job.get("valid_through")
+                and job["valid_through"][:10] < singapore_date):
+            job.update(status="Closed", closed_at=job.get("closed_at") or now)
             continue
         if job.get("source") in succeeded and job.get("provider") != "Adzuna" and job.get("status") != "Closed":
             job["missing_scans"] = job.get("missing_scans", 0) + 1
@@ -383,13 +465,6 @@ def telegram_message(session: requests.Session, token: str, chat_id: str, messag
         raise RuntimeError(f"Telegram failed: {result.text[:200]}")
 
 
-def job_line(job: dict) -> str:
-    link = escape(str(job.get("url", "")), quote=True)
-    label = escape(job["title"])
-    via = ' — <a href="https://www.adzuna.co.uk/">Adzuna</a>' if job.get("provider") == "Adzuna" else ""
-    return f"• <a href=\"{link}\">{label}</a> — {escape(job['company'])} ({escape(job['category'])}){via}"
-
-
 def alert_jobs(session: requests.Session, db: dict, config: dict, notify: bool) -> None:
     if not notify:
         return
@@ -397,40 +472,24 @@ def alert_jobs(session: requests.Session, db: dict, config: dict, notify: bool) 
     if not token or not chat_id:
         LOGGER.info("Telegram disabled: set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID")
         return
-    active = [j for j in db["jobs"].values() if j.get("status") == "Open"]
-    active.sort(key=lambda x: (-x.get("score", 0), x["company"], x["title"]))
+    now = datetime.fromisoformat(db.get("last_scan") or datetime.now(UTC).isoformat())
+    active = ranked_jobs((j for j in db["jobs"].values() if j.get("status") == "Open"), config, now)
     dashboard = config.get("dashboard_url", "").strip()
-    suffix = f'\n<a href="{escape(dashboard, quote=True)}">View all jobs on dashboard</a>' if dashboard.startswith("https://") else "\nView the dashboard / CSV in the repository."
+    suffix = f'\n<a href="{escape(dashboard, quote=True)}">View all jobs on dashboard</a>' if dashboard.startswith("https://") else ""
     pending = [j for j in active if not j.get("notified")]
-    pending.sort(key=lambda x: (-x.get("score", 0), x["first_seen"]))
     pending = pending[:config.get("max_alerts_per_scan", 200)]
-    by_id = {j['uid']: j for j in pending}
     for events, message in grouped_batches([(j['uid'], j) for j in pending]):
-        telegram_message(session, token, chat_id, escape(message))
+        telegram_message(session, token, chat_id, message)
         for uid in events:
-            by_id[uid]['notified'] = True
+            db["jobs"][uid]["notified"] = True
         time.sleep(0.5)
     db["initial_digest_sent"] = True
     if pending:
         LOGGER.info("Delivered %d new/reopened job alerts", len(pending))
-    now = datetime.fromisoformat(db.get("last_scan") or datetime.now(UTC).isoformat())
     previous = db.get("last_summary_at")
     interval = float(config.get("summary_interval_hours", 24))
     if interval > 0 and (not previous or now - datetime.fromisoformat(previous) >= timedelta(hours=interval)):
-        recent = sum(datetime.fromisoformat(j["first_seen"]) >= now - timedelta(hours=24) for j in active)
-        internships = sum(j.get("category") == "Internship" for j in active)
-        health = db.get("source_health", {})
-        message = (f"<b>Singapore tech jobs — daily update</b>\n"
-                   f"{len(active)} open roles: {internships} internships, {len(active) - internships} graduate / entry-level.\n"
-                   f"{recent} open roles discovered in the past 24 hours.\n"
-                   f"Employer feeds checked successfully: {health.get('succeeded', '?')}/{health.get('total', '?')}.\n")
-        if health.get("failed"):
-            message += "Some feeds failed; existing listings were preserved.\n"
-        web = db.get("web_discovery", {})
-        message += (f"Web discovery: {escape(web.get('status', 'disabled'))}; "
-                    f"{web.get('queries_succeeded', 0)}/{web.get('queries_total', 0)} queries successful; "
-                    f"{len(web.get('uncertain', []))} results need manual review.\n")
-        telegram_message(session, token, chat_id, message + suffix)
+        telegram_message(session, token, chat_id, public_digest(active, now) + suffix)
         db["last_summary_at"] = now.isoformat(timespec="seconds")
 
 
@@ -464,14 +523,17 @@ def run(config: dict, notify: bool) -> None:
     fetched, succeeded = [], set()
     providers = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby,
                  "smartrecruiters": fetch_smartrecruiters,
-                 "workday": lambda session, source: fetch_workday(session, source, lambda title: TECH.search(title) and not SENIOR.search(title)),
+                 "mcf": fetch_mcf, "careersgov": fetch_careers_gov,
+                 "apple": lambda session, source: fetch_apple(session, source, candidate_title),
+                 "netflix": lambda session, source: fetch_netflix(session, source, candidate_title),
+                 "workday": lambda session, source: fetch_workday(session, source, candidate_title),
                  "amazon": fetch_amazon, "google": fetch_google, "recruitee": fetch_recruitee}
     for source in config["sources"]:
         key = f"{source['type']}:{source['slug'].lower()}"
         try:
             rows = providers[source["type"]](session, source)
-            # A suddenly empty board likely means a temporary broken response; don't close jobs.
-            if not rows and any(j.get("source") == key and j.get("status") == "Open" for j in db["jobs"].values()):
+            # Search feeds can legitimately have zero results; employer boards may be broken.
+            if not rows and source["type"] != "mcf" and any(j.get("source") == key and j.get("status") == "Open" for j in db["jobs"].values()):
                 LOGGER.warning("Empty response for %s; preserving previous statuses", key)
                 observe(db, key, now, False, error='unexpected_empty')
             else:
@@ -479,7 +541,7 @@ def run(config: dict, notify: bool) -> None:
                 observe(db, key, now, True, len(rows))
             fetched.extend([j for j in rows if eligible(j) and str(j.get("url", "")).startswith(("https://", "http://"))])
             LOGGER.info("%s: %d raw openings", key, len(rows))
-        except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+        except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError) as exc:
             response = getattr(exc, 'response', None)
             error = 'http_' + str(response.status_code) if response is not None else type(exc).__name__
             observe(db, key, now, False, error=error)
@@ -517,7 +579,7 @@ def run(config: dict, notify: bool) -> None:
     fetched = dedupe_run(fetched)
     # Prefer known direct feeds even when they temporarily failed this scan.
     known_direct = [j for j in db["jobs"].values() if j.get("status") == "Open"
-                    and j.get("provider") not in ("Web discovery", "Adzuna")]
+                    and j.get("provider") not in ("Web discovery", "Adzuna", "MyCareersFuture", "Careers@Gov")]
     allowed = {j["uid"] for j in dedupe_run(known_direct + fetched)}
     fetched = [j for j in fetched if j["uid"] in allowed]
     for old in db["jobs"].values():
@@ -536,6 +598,7 @@ def run(config: dict, notify: bool) -> None:
     for job in fetched:
         job.pop("description", None)
         job.pop("experience_level", None)
+        job.pop("discipline", None)
     changes = reconcile(db, fetched, succeeded, now, config)
     db["source_health"] = {"succeeded": len(succeeded), "total": len(config["sources"]),
                            "failed": [f"{s['type']}:{s['slug'].lower()}" for s in config["sources"]

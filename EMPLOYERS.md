@@ -2,7 +2,7 @@
 
 All 63 supplied employers are retained below. Direct means a configured public employer feed; Adzuna optional requires both Adzuna secrets and does not guarantee listings. Careers links are references, not evidence of open roles.
 
-41 employers in this list have direct monitoring; 22 use optional aggregator searches. Singapore, technical / quantitative-role and early-career filters still apply.
+42 of the original 63 employers have direct monitoring. MyCareersFuture searches include JPMorgan and Meta. The table lists direct employer feeds and optional Adzuna coverage. See [coverage](COVERAGE.md) for additional sources. Singapore, technical / quantitative-role and early-career filters still apply.
 
 | Employer | Coverage | Careers / internship page |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ All 63 supplied employers are retained below. Direct means a configured public e
 | Marshall Wace | Direct: greenhouse:mw-tech-grad, greenhouse:mwinternshipprogram | [Careers](https://www.mwam.com/join-us/) |
 | OGP | Direct: recruitee:opengovernmentproducts | [Careers](https://www.open.gov.sg/careers/what-we-do/internships/) |
 | Meta | Adzuna optional | [Careers](https://www.metacareers.com/careerprograms/students) |
-| Apple | Adzuna optional | [Careers](https://jobs.apple.com/en-us/search?team=internships-STDNT-INTRN) |
+| Apple | Direct: apple:apple | [Careers](https://jobs.apple.com/en-us/search?team=internships-STDNT-INTRN) |
 | Stripe | Direct: greenhouse:stripe | [Careers](https://stripe.com/jobs/university) |
 | LinkedIn | Adzuna optional | [Careers](https://careers.linkedin.com/pathways-programs/internships) |
 | Coinbase | Direct: greenhouse:coinbase | [Careers](https://www.coinbase.com/careers/internships) |

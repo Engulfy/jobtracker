@@ -10,13 +10,15 @@ the cloud activation steps. No OpenAI credits are required.
 Automated, no-login tracker for Singapore-based tech **internships, new-graduate and entry-level jobs**.
 
 - **First run:** imports existing matching positions into a database and queues every matching open role for batched Telegram delivery.
-- **Later runs:** alerts only when a new (or reopened) requisition is discovered. A daily summary is sent even when nothing changed (configurable with `summary_interval_hours`; set to `0` to disable).
+- **Later runs:** alerts only when a new (or reopened) requisition is discovered. The daily summary can repeat up to six open graduate roles, prioritising a mix of fields and employers.
 - **Browsable archive:** `docs/index.html` is a searchable GitHub Pages dashboard. Downloadable `docs/jobs.csv` retains current and historical jobs.
-- **Discovery sources:** 62 employer boards using Greenhouse, Lever, Ashby, SmartRecruiters, Workday, Amazon careers and Google public career search pages, plus **optional Adzuna Singapore** employer searches and a daily public-web discovery pass. See [COVERAGE.md](COVERAGE.md) for direct coverage and gaps.
-- **Schedule:** every 2 hours, at 01:17, 03:17, 05:17, 07:17, 09:17, 11:17, 13:17, 15:17, 17:17, 19:17, 21:17 and 23:17 **Singapore time**. New/reopened jobs trigger alerts; a summary is delivered on the first successful scan at least 24 hours after the last summary. GitHub scheduling may be delayed.
+- **Discovery** covers 67 direct employer feeds, Careers@Gov and 15 MyCareersFuture searches, with daily public web searches and optional Adzuna queries. See [coverage](COVERAGE.md).
+- **Telegram** groups linked job titles by field and company under #Intern or #Grad. Each message contains up to eight roles. The cloud agent sends up to five opening messages per run and retries remaining openings on later runs.
+- **Cloud schedule** checks for work every 15 minutes and scans when at least two hours have elapsed. The standalone workflow below runs when cloud mode is disabled.
+- **Standalone schedule:** every 2 hours, at 01:17, 03:17, 05:17, 07:17, 09:17, 11:17, 13:17, 15:17, 17:17, 19:17, 21:17 and 23:17 **Singapore time**. New/reopened jobs trigger alerts; a summary is delivered on the first successful scan at least 24 hours after the last summary. GitHub scheduling may be delayed.
 - **Storage:** `data/jobs.json` is committed automatically to your GitHub repository. It survives scheduled runs and lets the app avoid duplicate notifications.
 
-Direct feeds include Google, Amazon/AWS, NVIDIA, Salesforce, Adobe, Intel, HP, HPE, PayPal, Cisco, Samsung, Micron and other employers. **Microsoft, Meta, Apple, TikTok, Shopee and several others lack direct monitoring; optional Adzuna and web searches may find their roles, but coverage is not guaranteed.** See [the full coverage list](COVERAGE.md), [all 63 requested employers](EMPLOYERS.md), and [LinkedIn alert setup](LINKEDIN.md).
+Apple, Netflix, Amazon, Google, Anthropic, OpenAI and Databricks have direct feeds. JPMorgan and Meta are monitored through [MyCareersFuture](https://www.mycareersfuture.gov.sg/) and targeted web searches. A successful search can return zero matching positions. See the [employer list](EMPLOYERS.md) and [LinkedIn alert setup](LINKEDIN.md).
 
 ## Setup (about 10 minutes of configuration)
 
@@ -67,7 +69,7 @@ Go to your GitHub repository → **Settings → Secrets and variables → Action
 
 ### 4. Enable automatic runs
 
-Go to **Actions → Singapore tech job scan → Run workflow** to trigger the first scan manually. This is the initial baseline, so pre-existing roles appear in the dashboard and you get **one** Telegram roundup rather than hundreds of alerts.
+Go to **Actions → Singapore tech job scan → Run workflow** to trigger the first scan manually. On the first scan, existing matching roles are queued for batched delivery. Adding sources can also create a backlog.
 
 Then, in repository **Settings → Actions → General → Workflow permissions**, enable **Read and write permissions** if the workflow cannot push the updated job database. The workflow requests `contents: write`, but repository/organisation restrictions may override it.
 
@@ -145,7 +147,7 @@ Workday boards use `type: "workday"` with the verified `slug` (tenant), `cluster
 ## Customizing alerts
 
 Job alerts are split into **Internships** (`#Intern`) and **Graduate / Entry-Level
-Roles** (`#Grad`), then grouped alphabetically by company. Search the channel for
+Roles** (`#Grad`), ranked and grouped by field and company. Search the channel for
 either hashtag or a company name. Long lists continue in additional messages with
 the category and company repeated; each job title stays with its application link.
 This format applies to future alerts and does not rewrite previous channel posts.
@@ -154,14 +156,14 @@ In `config.json`:
 
 - `priority_keywords`: Boost relevant technical role titles in alerts.
 - `priority_companies`: Boost companies you particularly want to target.
-- `summary_interval_hours`: Hours between periodic Telegram summaries (default 24; 0 disables). Summaries include open-role totals and employer feed health.
-- `max_alerts_per_scan`: Limits new alerts per run (the rest remain pending, not dropped).
+- `summary_interval_hours`: Standalone summary interval in hours (default 24, 0 disables). The cloud agent sends daily picks every 24 hours.
+- `max_alerts_per_scan`: Limits new alerts per standalone scan. The cloud agent uses its separate five-message limit.
 - `adzuna_companies`: Employer-filtered searches for major tech companies; requires Adzuna credentials and uses one request per company per scan.
 - `adzuna_queries`: Broad queries sent to Adzuna, one page of up to 50 newest matches per query.
 - `sources`: Add/remove employers' official job boards.
 - `web_discovery`: Daily web searches, provider, query list and page/time budgets. See [WEB_DISCOVERY.md](WEB_DISCOVERY.md).
 
-The tracker intentionally excludes senior/staff/principal/management-level roles, non-Singapore locations, and generic job titles without early-career evidence. Descriptions with explicit early experience requirements (such as 1-3 years or 2 years) also qualify. SmartRecruiters descriptions are fetched for Singapore technical roles to improve matching. This is **precision-oriented**, so some ambiguously titled junior roles will be missed. You can relax the `eligible()` rules if you want wider coverage.
+The tracker intentionally excludes senior/staff/principal/management-level roles, non-Singapore locations, and generic job titles without early-career evidence. The scanner recognises fresh graduate and talent programmes, zero-based ranges such as 0–5 years, and other experience requirements starting at one or two years. Generic programmes need evidence of a relevant track. A structured minimum above two years excludes graduate matches. SmartRecruiters descriptions are fetched for Singapore technical roles to improve matching. This is **precision-oriented**, so some ambiguously titled junior roles will be missed. You can relax the `eligible()` rules if you want wider coverage.
 
 ## Data semantics and limitations
 

@@ -96,8 +96,10 @@
   {
     "company": "Apple",
     "careers_url": "https://jobs.apple.com/en-us/search?team=internships-STDNT-INTRN",
-    "coverage": "adzuna_optional",
-    "sources": []
+    "coverage": "direct",
+    "sources": [
+      "apple:apple"
+    ]
   },
   {
     "company": "Stripe",

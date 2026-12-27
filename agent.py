@@ -15,7 +15,7 @@ import time
 
 import requests
 import tracker
-from alert_format import grouped_batches
+from alert_format import grouped_batches, public_digest
 from research import Research
 from gemini_provider import Gemini, AIUnavailable
 
@@ -411,11 +411,14 @@ class Telegram:
             raise RuntimeError(f"Telegram {method} failed (HTTP {response.status_code})")
         return response.json()["result"]
 
-    def send(self, text, chat_id=None):
-        # Plain text avoids HTML/Markdown injection and broken formatting.
-        for start in range(0, len(text), 1800):
-            self.call("sendMessage", {"chat_id": chat_id or self.chat, "text": text[start:start + 1800],
-                                      "disable_web_page_preview": True})
+    def send(self, text, chat_id=None, *, formatted=False):
+        # Only the alert formatter produces HTML. Never split markup or parse private replies.
+        chunks = [text] if formatted else [text[i:i + 1800] for i in range(0, len(text), 1800)]
+        for chunk in chunks:
+            payload = {"chat_id": chat_id or self.chat, "text": chunk, "disable_web_page_preview": True}
+            if formatted:
+                payload["parse_mode"] = "HTML"
+            self.call("sendMessage", payload)
             time.sleep(1.1)
 
 
@@ -456,11 +459,7 @@ def digest(agent, public=False):
     jobs = [j for j in agent.store.jobs().values() if j.get("status") == "Open"]
     interns = sum(j.get("category") == "Internship" for j in jobs)
     if public:
-        employers = len({j.get("company") for j in jobs if j.get("company")})
-        return (f"Singapore tech openings: {len(jobs)} open monitored roles\n"
-                f"Internships: {interns}\n"
-                f"Graduate / entry-level: {len(jobs) - interns}\n"
-                f"Employers with openings: {employers}")
+        return public_digest(tracker.ranked_jobs(jobs, read_json(ROOT / "config.json", {})))
     health = db.get("source_health", {})
     failed = health.get("failed", [])
     adzuna = bool(os.getenv("ADZUNA_APP_ID") and os.getenv("ADZUNA_APP_KEY"))
@@ -468,7 +467,7 @@ def digest(agent, public=False):
     return (f"Singapore tech openings: {len(jobs)} open monitored roles\n"
             f"Internships: {interns} | Graduate / entry-level: {len(jobs) - interns}\n"
             f"Last scan: {db.get('last_scan', 'not yet scanned')}\n"
-            f"Employer feeds: {health.get('succeeded', '?')}/{health.get('total', '?')} successful\n"
+            f"Sources checked: {health.get('succeeded', '?')}/{health.get('total', '?')} successful\n"
             f"Failed or incomplete feeds: {', '.join(failed) or 'none reported'}\n"
             f"Adzuna: {'enabled' if adzuna else 'disabled (credentials missing)'}\n"
             f"Web discovery: {web.get('status', 'disabled')} | last attempt: {web.get('last_attempt', 'never')}\n"
@@ -512,7 +511,7 @@ def repost_openings(bot, telegram, request_id=None, max_batches=20):
     bot.store.set_setting(key, json.dumps(state))
     delivered = set(json.loads(bot.store.setting('opening_events_v1', '[]')))
     for events, message in grouped_batches(pending)[:max_batches]:
-        telegram.send(message)
+        telegram.send(message, formatted=True)
         sent = set(events)
         state['pending'] = [item for item in state['pending'] if json.dumps(item) not in sent]
         delivered.update(events)
@@ -524,18 +523,18 @@ def repost_openings(bot, telegram, request_id=None, max_batches=20):
         LOG.info('Repost delivered: %d jobs; %d remaining', len(events), len(state['pending']))
 
 
-def notify_openings(bot, telegram, max_batches=20):
+def notify_openings(bot, telegram, max_batches=5):
     """Persist each delivered batch; retry remaining events on the next tick."""
     delivered = set(json.loads(bot.store.setting("opening_events_v1", "[]")))
-    jobs = sorted((j for j in bot.store.jobs().values() if j.get("status") == "Open"),
-                  key=lambda j: (j.get("first_seen", ""), j["uid"]))
+    jobs = tracker.ranked_jobs((j for j in bot.store.jobs().values() if j.get("status") == "Open"),
+                               read_json(ROOT / "config.json", {}))
     pending = []
     for job in jobs:
         event = json.dumps([job["uid"], job.get("reopened_at") or job.get("first_seen", "")])
         if event not in delivered:
             pending.append((event, job))
     for events, message in grouped_batches(pending)[:max_batches]:
-        telegram.send(message)
+        telegram.send(message, formatted=True)
         delivered.update(events)
         bot.store.set_setting("opening_events_v1", json.dumps(sorted(delivered)))
 
@@ -549,7 +548,7 @@ def serve(agent, interval, notify_digest=False):
                 scan(agent.store)
                 last_digest = float(agent.store.setting("last_digest", "0"))
                 if notify_digest and time.time() - last_digest >= 86400:
-                    telegram.send(digest(agent, public=True))
+                    telegram.send(digest(agent, public=True), formatted=True)
                     agent.store.set_setting("last_digest", time.time())
             except (RuntimeError, ValueError, requests.RequestException):
                 LOG.error("Scan/digest failed; existing results retained. Check configuration and connectivity.")
