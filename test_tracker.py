@@ -202,7 +202,7 @@ class IntegrationTests(unittest.TestCase):
         with patch.dict("os.environ", {"TELEGRAM_BOT_TOKEN": "test", "TELEGRAM_CHAT_ID": "123"}), patch.object(tracker, "telegram_message") as send:
             tracker.alert_jobs(Mock(), db, {"summary_interval_hours": 24}, True)
             self.assertEqual(send.call_count, 1)
-            self.assertIn("Daily picks", send.call_args.args[3])
+            self.assertIn("Daily shortlist", send.call_args.args[3])
             tracker.alert_jobs(Mock(), db, {"summary_interval_hours": 24}, True)
             self.assertEqual(send.call_count, 1)
 

@@ -15,7 +15,7 @@ import time
 
 import requests
 import tracker
-from alert_format import grouped_batches, public_digest
+from alert_format import grouped_batches, public_digest, available
 from research import Research
 from gemini_provider import Gemini, AIUnavailable
 
@@ -526,7 +526,7 @@ def repost_openings(bot, telegram, request_id=None, max_batches=20):
 def notify_openings(bot, telegram, max_batches=5):
     """Persist each delivered batch; retry remaining events on the next tick."""
     delivered = set(json.loads(bot.store.setting("opening_events_v1", "[]")))
-    jobs = tracker.ranked_jobs((j for j in bot.store.jobs().values() if j.get("status") == "Open"),
+    jobs = tracker.ranked_jobs((j for j in bot.store.jobs().values() if available(j)),
                                read_json(ROOT / "config.json", {}))
     pending = []
     for job in jobs:

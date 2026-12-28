@@ -80,8 +80,11 @@ configure GitHub or activate the hosted agent.
 - Each successful batch is recorded in encrypted state. Failed sends remain pending.
   A crash after delivery but before state persistence can cause duplicate messages.
 - Daily picks can repeat previously announced graduate jobs without changing delivery receipts.
-  The bot chooses up to six roles last seen within three days, with one per employer and
-  up to two per field. It marks deadlines within three days and skips expired roles.
+  The bot chooses up to six roles last seen within three days, with one per employer
+  group and up to two per field. TikTok and ByteDance share one slot. Each field
+  rotates daily among candidates within eight ranking points of its best available
+  match. Low-scoring matches are omitted. All retries on the same day use the same
+  selection for the same input. It marks deadlines within three days and skips expired roles.
   Employer preferences, title matches and experience requirements influence the order.
   These are public rules. No private profile or AI calls are needed.
   Use `/digest` in the owner's private bot chat for source failures and coverage diagnostics.

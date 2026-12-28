@@ -19,7 +19,7 @@ from typing import Any
 
 import requests
 from health import observe
-from alert_format import grouped_batches, public_digest
+from alert_format import grouped_batches, public_digest, available
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from job_sources import (fetch_amazon, fetch_apple, fetch_careers_gov, fetch_google, fetch_mcf, fetch_netflix,
@@ -473,7 +473,7 @@ def alert_jobs(session: requests.Session, db: dict, config: dict, notify: bool) 
         LOGGER.info("Telegram disabled: set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID")
         return
     now = datetime.fromisoformat(db.get("last_scan") or datetime.now(UTC).isoformat())
-    active = ranked_jobs((j for j in db["jobs"].values() if j.get("status") == "Open"), config, now)
+    active = ranked_jobs((j for j in db["jobs"].values() if available(j, now)), config, now)
     dashboard = config.get("dashboard_url", "").strip()
     suffix = f'\n<a href="{escape(dashboard, quote=True)}">View all jobs on dashboard</a>' if dashboard.startswith("https://") else ""
     pending = [j for j in active if not j.get("notified")]

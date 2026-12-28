@@ -199,7 +199,7 @@ class CloudTests(unittest.TestCase):
             self.assertIn("Coverage is limited", agent.digest(bot))
             ai.assert_not_called()
 
-    def test_public_digest_only_shows_open_role_counts(self):
+    def test_public_digest_handles_missing_recent_role_details(self):
         jobs = {
             'a': {'status': 'Open', 'category': 'Internship', 'company': 'A'},
             'b': {'status': 'Open', 'category': 'Graduate', 'company': 'A'},
@@ -208,8 +208,10 @@ class CloudTests(unittest.TestCase):
         }
         bot = agent.Agent(self.store, self.ai)
         with patch.object(self.store, 'jobs', return_value=jobs):
-            self.assertEqual(agent.digest(bot, public=True),
-                             '🇸🇬 <b>Singapore · Daily picks</b>\n2 #Grad  ·  1 #Intern  ·  2 employers')
+            text = agent.digest(bot, public=True)
+            self.assertIn("Daily shortlist", text)
+            self.assertIn("No recent qualifying picks today", text)
+            self.assertNotIn("Closed", text)
 
     def test_all_openings_retry_and_reopen_without_profile(self):
         jobs = {str(i): {"uid": str(i), "title": "IT Intern " + "x" * 120,
