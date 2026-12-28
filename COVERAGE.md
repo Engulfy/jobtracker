@@ -61,3 +61,16 @@ The cloud agent queues every open qualifying role on first activation and every 
 ## Daily public-web discovery
 
 Enabled by default, with Singapore internship and graduate queries covering technology, data, AI, quant, finance and economics, independent of employer targets and profile facts. Up to 24 queries run per daily pass, rotating from the last attempted query so later queries get coverage even when the time budget runs out. Individual pages with a single qualifying JobPosting enter the normal alert queue after checks. Uncertain pages are kept in `docs/web-discovery.json` and `/discoveries`, not promoted to confirmed openings. Free search endpoints may be blocked or return irrelevant results; daily summaries report degraded coverage. See [WEB_DISCOVERY.md](WEB_DISCOVERY.md).
+
+## Every-scan employer checks
+
+All 63 companies in employers.json are included on each full scan. The automatic
+fallback visits the supplied careers URL and searches for this employer when
+any configured direct feed fails, or when no direct feed is configured.
+It verifies up to two candidate job pages. Other employers returned by search
+are excluded. Successful direct feeds can legitimately have zero eligible jobs.
+
+This does not establish exhaustive coverage of all jobs. Dynamic pages, blocked
+requests, search ranking and missing JobPosting markup limit discovery.
+The employer_watch entries in data/jobs.json distinguish completed direct-feed
+checks from incomplete fallback checks and queued checks interrupted by a timeout.

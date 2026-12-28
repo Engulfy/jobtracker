@@ -464,9 +464,12 @@ def digest(agent, public=False):
     failed = health.get("failed", [])
     adzuna = bool(os.getenv("ADZUNA_APP_ID") and os.getenv("ADZUNA_APP_KEY"))
     web = db.get("web_discovery", {})
+    watch = db.get("employer_watch", {})
     return (f"Singapore tech openings: {len(jobs)} open monitored roles\n"
             f"Internships: {interns} | Graduate / entry-level: {len(jobs) - interns}\n"
             f"Last scan: {db.get('last_scan', 'not yet scanned')}\n"
+            f"Target employers attempted: {watch.get('attempted', 0)}/{watch.get('total', 0)}; "
+            f"incomplete: {watch.get('incomplete', 0)}\n"
             f"Sources checked: {health.get('succeeded', '?')}/{health.get('total', '?')} successful\n"
             f"Failed or incomplete feeds: {', '.join(failed) or 'none reported'}\n"
             f"Adzuna: {'enabled' if adzuna else 'disabled (credentials missing)'}\n"

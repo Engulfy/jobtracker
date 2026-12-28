@@ -19,6 +19,7 @@ from typing import Any
 
 import requests
 from health import observe
+from employer_watch import check_all
 from alert_format import grouped_batches, public_digest, available
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
@@ -551,6 +552,12 @@ def run(config: dict, notify: bool) -> None:
                 if Path(frame.filename).name in ('tracker.py', 'job_sources.py', 'web_discovery.py')]
             LOGGER.warning("Failed source %s; preserving old results: %s", key, exc)
         time.sleep(0.25)
+    watch = config.get("employer_watch", {})
+    if watch.get("enabled"):
+        targets = json.loads((ROOT / "employers.json").read_text(encoding="utf-8"))
+        fetched.extend(check_all(targets, succeeded, fetched, db, now, eligible,
+                                 config.get("web_discovery", {}).get("provider", "auto"),
+                                 checkpoint=lambda: atomic_json(ROOT / "data/jobs.json", db)))
     if os.getenv("ADZUNA_APP_ID") and os.getenv("ADZUNA_APP_KEY"):
         for job in fetch_adzuna(session, config):
             if eligible(job) and str(job.get("url", "")).startswith(("https://", "http://")):

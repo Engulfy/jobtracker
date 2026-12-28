@@ -22,7 +22,7 @@ jobs:
   agent:
     if: vars.AGENT_ENABLED == 'true' && github.event.repository.private == false
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - name: Require free public-repository hosting
         env:

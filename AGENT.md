@@ -70,6 +70,13 @@ configure GitHub or activate the hosted agent.
 
 - Telegram messages are checked around every 15 minutes (`:07`, `:22`, `:37`, `:52`).
   GitHub can delay scheduled runs; replies are periodic rather than instant.
+- All 63 employers in employers.json are considered on every full scan. Successful
+  direct feeds count as checked. Missing or failed feeds trigger a visit to the
+  listed careers page and an employer-specific web search, checking up to two
+  detail pages. Page-level JobPosting evidence, employer identity, Singapore
+  location and role eligibility are required before an opening joins the queue.
+  Fallback searches are incomplete coverage. The owner's /digest reports how many
+  employer checks finished and how many remain incomplete.
 - Employer feeds are scanned when at least two hours have passed since the last
   successful cloud scan. Failed scans preserve listings and retry next run.
 - Every open qualifying role is queued on first activation, including existing listings.
@@ -204,3 +211,13 @@ References: [Gemini free-tier pricing](https://ai.google.dev/gemini-api/docs/pri
 [function calling](https://ai.google.dev/gemini-api/docs/function-calling),
 [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage),
 and [scheduled workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+
+## Employer coverage diagnostics
+
+The employer_watch section in data/jobs.json records each employer's careers URL,
+attempt time, status, verified match count and completeness. Checks run independently
+of the daily web search cursor and are checkpointed as each employer finishes.
+A successful landing-page response alone is marked needs_review. Blocked checks
+are unavailable. Interrupted runs can retain pending entries. Previous job status
+is preserved when a search fails. The scan workflows allow 45 minutes for the
+expanded work. GitHub scheduling and upstream failures can still delay checks.
