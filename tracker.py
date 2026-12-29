@@ -20,7 +20,7 @@ from typing import Any
 import requests
 from health import observe
 from employer_watch import check_all
-from alert_format import grouped_batches, public_digest, available
+from alert_format import grouped_batches, public_digest, available, daily_messages, field, reference
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from job_sources import (fetch_amazon, fetch_apple, fetch_careers_gov, fetch_google, fetch_mcf, fetch_netflix,
@@ -490,7 +490,8 @@ def alert_jobs(session: requests.Session, db: dict, config: dict, notify: bool) 
     previous = db.get("last_summary_at")
     interval = float(config.get("summary_interval_hours", 24))
     if interval > 0 and (not previous or now - datetime.fromisoformat(previous) >= timedelta(hours=interval)):
-        telegram_message(session, token, chat_id, public_digest(active, now) + suffix)
+        for message in daily_messages(active, now):
+            telegram_message(session, token, chat_id, message + suffix)
         db["last_summary_at"] = now.isoformat(timespec="seconds")
 
 
@@ -506,8 +507,8 @@ def write_exports(db: dict) -> None:
     records.sort(key=lambda j: (j.get("status") != "Open", -j.get("score", 0), j.get("company", "")))
     public_fields = ["uid", "company", "title", "location", "category", "provider", "url", "posted_at",
                      "updated_at", "first_seen", "last_seen", "status", "score", "verification",
-                     "verified_at", "valid_through"]
-    public = [{k: j.get(k, "") for k in public_fields} for j in records]
+                     "verified_at", "valid_through", "field", "reference"]
+    public = [{k: field(j) if k == "field" else reference(j) if k == "reference" else j.get(k, "") for k in public_fields} for j in records]
     atomic_json(ROOT / "docs" / "jobs.json", {"last_scan": db.get("last_scan", ""), "jobs": public})
     atomic_json(ROOT / "docs" / "web-discovery.json", db.get("web_discovery", {"status": "disabled"}))
     csv_path = ROOT / "docs" / "jobs.csv"

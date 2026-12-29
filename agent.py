@@ -15,7 +15,7 @@ import time
 
 import requests
 import tracker
-from alert_format import grouped_batches, public_digest, available
+from alert_format import grouped_batches, public_digest, available, daily_messages, reference, field
 from research import Research
 from gemini_provider import Gemini, AIUnavailable
 
@@ -26,6 +26,10 @@ HELP = """Job agent commands:
 /jobs [search terms] - all open monitored roles (/top is an alias)
 /job JOB_ID - full cached details
 /status JOB_ID STATUS [notes] - record application status
+/save JOB_REF [notes] - save a role privately
+/applied JOB_REF [notes] - mark a role applied
+/saved [page] - browse saved roles
+/history [page] [search terms] - browse all past listings, including closed
 /applications - show your application pipeline
 /draft JOB_ID - create a cover letter draft
 /assess JOB_ID - AI fit assessment
@@ -80,17 +84,24 @@ class Store:
         descriptions = read_json(self.home / "descriptions.json", {})
         return {uid: {**job, **descriptions.get(uid, {})} for uid, job in db["jobs"].items()}
 
+    def resolve_uid(self, uid, jobs=None):
+        jobs = self.jobs() if jobs is None else jobs
+        if uid in jobs:
+            return uid
+        matches = [key for key, job in jobs.items() if reference(dict(job, uid=key)) == uid.upper()]
+        if len(matches) != 1:
+            raise ValueError("Unknown or ambiguous reference. Use /history to find a role.")
+        return matches[0]
+
     def job(self, uid):
         jobs = self.jobs()
-        if uid not in jobs:
-            raise ValueError("Unknown job ID. Use /top to find IDs.")
-        return jobs[uid]
+        return jobs[self.resolve_uid(uid, jobs)]
 
     def applications(self):
         return [dict(r) for r in self.db.execute("SELECT * FROM applications ORDER BY updated_at DESC")]
 
     def status(self, uid, status, notes=""):
-        self.job(uid)
+        uid = self.resolve_uid(uid)
         if status not in STATUSES:
             raise ValueError("Invalid status: " + ", ".join(STATUSES))
         self.db.execute("INSERT OR REPLACE INTO applications VALUES (?, ?, ?, ?)", (uid, status, notes[:4000], now()))
@@ -348,6 +359,37 @@ class Agent:
         self.store.set_setting('research_candidates', json.dumps(queued[-100:]))
         return research.report() + stopped
 
+    def archive(self, rest="", saved=False):
+        page_text, _, query = rest.strip().partition(" ")
+        page = int(page_text) if page_text.isdigit() else 1
+        if not page_text.isdigit():
+            query = rest.strip()
+        states = {r["uid"]: r for r in self.store.applications()}
+        rows = []
+        for uid, row in self.store.jobs().items():
+            job = dict(row, uid=uid)
+            state = states.get(uid, {})
+            if saved and state.get("status") != "shortlisted":
+                continue
+            text = " ".join((job.get("title", ""), job.get("company", ""), field(job)))
+            if query and not all(word.casefold() in text.casefold() for word in query.split()):
+                continue
+            rows.append((job, state))
+        rows.sort(key=lambda pair: pair[0].get("first_seen", ""), reverse=True)
+        pages = max(1, (len(rows) + 9) // 10)
+        page = max(1, min(page, pages))
+        heading = "Saved roles" if saved else "Job archive"
+        chunks = [f"{heading} · {len(rows)} roles · page {page}/{pages}"]
+        for job, state in rows[(page - 1) * 10:page * 10]:
+            chunks.append(f"{job.get('company', '')} · {job.get('title', '')}\n"
+                          f"{reference(job)} · {job.get('status', 'Unknown')} · {state.get('status', 'Not tracked')}\n"
+                          f"{job.get('url', '')}")
+        command = "/saved" if saved else "/history"
+        if page < pages:
+            chunks.append(f"Next: {command} {page + 1} {query}".strip())
+        chunks.append("/save JOB_REF · /applied JOB_REF · /status JOB_REF interviewing")
+        return "\n\n".join(chunks)
+
     def handle(self, message):
         command, _, rest = message.strip().partition(" ")
         command = command.split("@")[0].lower()
@@ -364,6 +406,20 @@ class Agent:
             text = f"Open monitored roles ({len(jobs)}):\n\n"
             return text + "\n\n".join(f"{i}. {j['title']} — {j.get('company', '')}\nID: {j['uid']}\n"
                     f"Last seen: {j.get('last_seen', 'unknown')} | {j.get('provider', '')}\n{j.get('url', '')}" for i, j in enumerate(jobs, 1))
+        if command in ("/history", "/saved"):
+            return self.archive(rest, saved=command == "/saved")
+        if command in ("/save", "/applied"):
+            uid, _, notes = rest.strip().partition(" ")
+            if not uid:
+                return f"Usage: {command} JOB_REF [notes]"
+            status = "shortlisted" if command == "/save" else "applied"
+            resolved = self.store.resolve_uid(uid)
+            prior = next((a for a in self.store.applications() if a["uid"] == resolved), {})
+            if command == "/save" and prior.get("status") and prior["status"] != "shortlisted":
+                return f"Already tracked as {prior['status']}. Use /status JOB_REF STATUS to change it."
+            record = self.store.status(resolved, status, notes or prior.get("notes", ""))
+            job = self.store.job(record["uid"])
+            return f"{status.title()} · {job['company']}\n{job['title']}\n{reference(job)}\n{job.get('url', '')}"
         if command == "/job":
             return json.dumps(self.store.job(rest.strip()), indent=2, ensure_ascii=False)
         if command == "/status":
@@ -372,7 +428,14 @@ class Agent:
                 return "Usage: /status JOB_ID STATUS [notes]"
             return json.dumps(self.store.status(parts[0], parts[1], parts[2] if len(parts) > 2 else ""))
         if command == "/applications":
-            return json.dumps(self.store.applications(), indent=2, ensure_ascii=False)
+            records = self.store.applications()
+            if not records:
+                return "No tracked roles yet. Use /save JOB_REF or /applied JOB_REF."
+            jobs = self.store.jobs()
+            return "\n\n".join(f"{r['status'].upper()} · {jobs.get(r['uid'], {}).get('company', '')}\n"
+                               f"{jobs.get(r['uid'], {}).get('title', r['uid'])}\n"
+                               f"{reference(dict(jobs.get(r['uid'], {}), uid=r['uid']))}\n"
+                               f"{r['notes']}" for r in records)
         if command == "/draft":
             return json.dumps(self.draft(rest.strip()), indent=2, ensure_ascii=False)
         if command == "/assess":
@@ -526,6 +589,34 @@ def repost_openings(bot, telegram, request_id=None, max_batches=20):
         LOG.info('Repost delivered: %d jobs; %d remaining', len(events), len(state['pending']))
 
 
+def notify_daily(bot, telegram):
+    """Resume a multi-message daily digest after a failed send."""
+    state = json.loads(bot.store.setting("daily_delivery_v1", "{}"))
+    if not state:
+        jobs = tracker.ranked_jobs(bot.store.jobs().values(), read_json(ROOT / "config.json", {}))
+        state = {"messages": daily_messages(jobs), "sent": 0, "destination": str(telegram.chat)}
+        bot.store.set_setting("daily_delivery_v1", json.dumps(state))
+    if state["destination"] != str(telegram.chat):
+        raise ValueError("Daily digest destination changed while delivery was pending")
+    while state["sent"] < len(state["messages"]):
+        message = state["messages"][state["sent"]]
+        codes = re.findall(r"<code>(J[A-F0-9]{10})</code>", message)
+        if codes:
+            # Recheck availability when resuming, because a queued message may cross a deadline.
+            current = [dict(j, uid=uid) for uid, j in bot.store.jobs().items()]
+            valid = [j for j in current if reference(j) in codes and available(j, recent=True)]
+            valid.sort(key=lambda j: codes.index(reference(j)))
+            if valid:
+                replacements = grouped_batches([(reference(j), j) for j in valid], daily=True)
+                for _, text in replacements:
+                    telegram.send(text, formatted=True)
+        else:
+            telegram.send(message, formatted=True)
+        state["sent"] += 1
+        bot.store.set_setting("daily_delivery_v1", json.dumps(state))
+    bot.store.set_setting("daily_delivery_v1", "{}")
+
+
 def notify_openings(bot, telegram, max_batches=5):
     """Persist each delivered batch; retry remaining events on the next tick."""
     delivered = set(json.loads(bot.store.setting("opening_events_v1", "[]")))
@@ -551,7 +642,7 @@ def serve(agent, interval, notify_digest=False):
                 scan(agent.store)
                 last_digest = float(agent.store.setting("last_digest", "0"))
                 if notify_digest and time.time() - last_digest >= 86400:
-                    telegram.send(digest(agent, public=True), formatted=True)
+                    notify_daily(agent, telegram)
                     agent.store.set_setting("last_digest", time.time())
             except (RuntimeError, ValueError, requests.RequestException):
                 LOG.error("Scan/digest failed; existing results retained. Check configuration and connectivity.")

@@ -15,14 +15,18 @@ def units(text):
 
 
 FIELDS = (
-    ("Quant & markets", r"quant\w*|trading|trader|global markets|capital markets|derivatives"),
     ("Economics", r"econom\w*"),
+    ("Quant & markets", r"quant\w*|trading|trader|global markets|capital markets|derivatives"),
+    ("Data science", r"data scien\w*|decision scien\w*"),
+    ("Data engineering", r"data engineer\w*|data warehouse|etl"),
+    ("Data analysis", r"data analys\w*|business intelligence|bi analyst"),
     ("AI & ML", r"ai|genai|ml|machine learning|artificial intelligence|deep learning|nlp|llm|computer vision|mlops"),
-    ("Software", r"software|swe|sde|developer|programmer|back[ -]?end|front[ -]?end|full[ -]?stack|android|ios"),
-    ("Data & analytics", r"data (?!cent(?:er|re))\w+|analytics|business intelligence|bi analyst"),
+    ("Software engineering", r"software|swe|sde|developer|programmer|back[ -]?end|front[ -]?end|full[ -]?stack|android|ios"),
+    ("Data analysis", r"analytics|data(?!\s+cent(?:er|re))"),
     ("Finance & banking", r"financ\w*|fintech|bank\w*|investment\w*|wealth|treasury|risk|credit|asset management"),
     ("Graduate programmes", r"talent|program(?:me)?|management associate"),
 )
+
 SGT = timezone(timedelta(hours=8))
 
 
@@ -80,7 +84,7 @@ def closing_note(job, now):
     return ""
 
 
-def daily_selection(jobs, now=None):
+def daily_selection(jobs, now=None, limit=6, per_field=2, per_employer=1):
     """Rotate within eight points of each field's best role, preserving quality."""
     now = now or datetime.now(SGT)
     candidates = [j for j in jobs if available(j, now, recent=True)
@@ -95,18 +99,18 @@ def daily_selection(jobs, now=None):
         if job.get("score", 0) >= floor:
             fields.setdefault(field(job), []).append(job)
     day = now.astimezone(SGT).date().isoformat()
-    chosen, employers, urls = [], set(), set()
+    chosen, employers, urls = [], {}, set()
     # Hashing is stable across process restarts and changes once a day.
     def rotation(job):
         identity = job.get("uid") or job["url"]
         return hashlib.sha256((day + identity).encode()).hexdigest()
-    for cap in (1, 2):
+    for cap in range(1, per_field + 1):
         for sector, rows in fields.items():
-            if len(chosen) >= 6:
+            if len(chosen) >= limit:
                 return chosen
             if sum(field(j) == sector for j in chosen) >= cap:
                 continue
-            usable = [j for j in rows if employer_group(j) not in employers and j["url"] not in urls]
+            usable = [j for j in rows if employers.get(employer_group(j), 0) < per_employer and j["url"] not in urls]
             if not usable:
                 continue
             best = max(j.get("score", 0) for j in usable)
@@ -117,7 +121,8 @@ def daily_selection(jobs, now=None):
                 continue
             job = min(pool, key=rotation)
             chosen.append(job)
-            employers.add(employer_group(job))
+            group = employer_group(job)
+            employers[group] = employers.get(group, 0) + 1
             urls.add(job["url"])
     return chosen
 
@@ -166,7 +171,7 @@ def job_link(job, limit=220):
     return title
 
 
-def render_sections(heading, sections, now=None, details=False):
+def render_sections(heading, sections, now=None, details=False, show_field=True):
     now = now or datetime.now(SGT)
     parts = [heading]
     for sector, companies in sections.items():
@@ -174,7 +179,7 @@ def render_sections(heading, sections, now=None, details=False):
         for company, jobs in companies.items():
             lines = [f"<b>{escape(company, quote=False)}</b>"]
             for job in jobs:
-                lines.append("• " + job_link(job, 90 if details else 140))
+                lines.append("• " + job_link(job, 220))
                 notes = []
                 if details:
                     years = job.get("minimum_years")
@@ -188,35 +193,55 @@ def render_sections(heading, sections, now=None, details=False):
                 location = clean(job.get("location"), 90)
                 if location and not re.fullmatch(r"(?:(?:singapore|sg)[,; ]*)+", location, re.I):
                     notes.append(location)
-                if notes:
-                    lines.append("<i>" + escape(" · ".join(notes), quote=False) + "</i>")
+                metadata = "<i>" + escape(" · ".join(notes), quote=False) + "</i> · " if notes else ""
+                lines.append(metadata + f"<code>{reference(job)}</code>")
                 if attribution(job):
                     lines.append(attribution(job).removeprefix(" · "))
             blocks.append("\n".join(lines))
-        parts.append(f"<i>{escape(sector.upper())}</i>\n" + "\n\n".join(blocks))
+        prefix = f"<i>{escape(sector.upper())}</i>\n" if show_field else ""
+        parts.append(prefix + "\n\n".join(blocks))
     return "\n\n".join(parts)
 
 
-def grouped_batches(items, limit=1700):
-    """Preserve ranked delivery order and never split a job across messages."""
+def reference(job):
+    identity = job.get("uid") or job.get("url") or ""
+    return "J" + hashlib.sha256(identity.encode()).hexdigest()[:10].upper()
+
+
+FIELD_TAGS = {
+    "Data analysis": "#DataAnalyst", "Data science": "#DataScience",
+    "Data engineering": "#DataEngineering", "Economics": "#Economics",
+    "Finance & banking": "#Finance", "Software engineering": "#SoftwareEngineering",
+    "AI & ML": "#AI", "Quant & markets": "#Quant",
+    "Graduate programmes": "#GraduateProgrammes", "Technology": "#Technology",
+}
+
+
+def grouped_batches(items, limit=3500, *, daily=False, now=None):
+    """Each message contains one field and career stage, with complete job entries."""
+    now = now or datetime.now(SGT)
     items = sorted(items, key=lambda pair: -pair[1].get("score", 0))
     batches, current = [], {}
     for event, job in items:
         category = "Intern" if job.get("category") == "Internship" else "Grad"
-        heading = ("🌱 <b>Internship openings</b>\nSingapore · #Intern" if category == "Intern"
-                   else "🎓 <b>Graduate openings</b>\nSingapore · #Grad")
-        batch = current.get(category)
+        sector = field(job)
+        key = (category, sector)
+        stage = "Internships" if category == "Intern" else "Graduate &amp; entry-level"
+        label = f"⭐ Daily picks · {now:%d %b}" if daily else "New openings"
+        heading = f"<b>{escape(sector)}</b>\n{label} · Singapore\n{stage} · #{category} {FIELD_TAGS[sector]}"
+        batch = current.get(key)
         while True:
             if batch is None:
                 batch = dict(heading=heading, sections={}, events=[])
                 batches.append(batch)
-                current[category] = batch
+                current[key] = batch
             sections = batch["sections"]
-            sector, company = field(job), display_company(job)
+            company = display_company(job)
             entries = sections.setdefault(sector, {}).setdefault(company, [])
             entries.append(job)
-            body = render_sections(heading, sections)
-            if len(batch["events"]) < 8 and units(body) <= limit:
+            body = render_sections(heading, sections, now, details=True, show_field=False)
+            footer = "\n\nSave or track in the bot’s private chat\n/save JOB_REF · /applied JOB_REF · /history"
+            if len(batch["events"]) < 12 and units(body + footer) <= limit:
                 batch["events"].append(event)
                 break
             entries.pop()
@@ -227,4 +252,21 @@ def grouped_batches(items, limit=1700):
             if not batch["events"]:
                 raise ValueError("A job link exceeds the Telegram batch limit; alert remains pending")
             batch = None
-    return [(batch["events"], render_sections(batch["heading"], batch["sections"])) for batch in batches]
+    return [(b["events"], render_sections(b["heading"], b["sections"], now, details=True, show_field=False)
+             + "\n\nSave or track in the bot’s private chat\n/save JOB_REF · /applied JOB_REF · /history")
+            for b in batches]
+
+
+def daily_messages(jobs, now=None):
+    now = now or datetime.now(SGT)
+    selected = daily_selection(jobs, now, limit=60, per_field=6, per_employer=3)
+    # No employer family gets more than two of a field's six slots.
+    counts, picks = {}, []
+    for job in selected:
+        key = field(job), employer_group(job)
+        if counts.get(key, 0) < 2:
+            counts[key] = counts.get(key, 0) + 1
+            picks.append(job)
+    if not picks:
+        return [public_digest([], now)]
+    return [text for _, text in grouped_batches([(reference(j), j) for j in picks], daily=True, now=now)]

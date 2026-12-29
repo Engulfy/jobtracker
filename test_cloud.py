@@ -240,11 +240,10 @@ class CloudTests(unittest.TestCase):
         bot = agent.Agent(self.store, self.ai)
         telegram = Mock()
         telegram.call.return_value = []
-        with patch.object(agent, "scan"), patch.object(agent, "digest", return_value="Coverage") as digest, \
+        with patch.object(agent, "scan"), patch.object(agent, "notify_daily") as daily, \
              patch.object(agent, "notify_openings") as notify:
             cloud.tick(bot, telegram, 200000)
-            telegram.send.assert_called_once_with("Coverage", formatted=True)
-            digest.assert_called_once_with(bot, public=True)
+            daily.assert_called_once_with(bot, telegram)
             notify.assert_called_once_with(bot, telegram)
 
     def test_invalid_native_response_and_network_errors_are_redacted(self):

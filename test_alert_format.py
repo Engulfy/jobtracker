@@ -33,16 +33,16 @@ class AlertFormatTests(unittest.TestCase):
         self.assertCountEqual([uid for ids, _ in batches for uid in ids], [str(i) for i in range(10)])
         for _, message in batches:
             self.assertLessEqual(units(message), 400)
-            self.assertTrue(message.startswith('🌱 <b>Internship openings</b>\nSingapore · #Intern\n\n<i>SOFTWARE</i>\n<b>Example</b>\n• '))
+            self.assertTrue(message.startswith('<b>Software engineering</b>\nNew openings · Singapore\nInternships · #Intern #SoftwareEngineering\n\n<b>Example</b>\n• '))
             self.assertIn('https://example.com/jobs/1', message)
 
     def test_attribution_uncertainty_and_reopened_are_kept(self):
         rows = [('1', self.job('A', 'Data Intern', provider='Adzuna', event='Reopened')),
                 ('2', self.job('A', 'Software Intern', provider='Web discovery'))]
         message = grouped_batches(rows)[0][1]
-        self.assertIn('<i>Reopened</i>', message)
+        self.assertIn('Reopened', message)
         self.assertIn('https://www.adzuna.co.uk/', message)
-        self.assertIn('confirm availability', message)
+        self.assertTrue(any('confirm availability' in text for _, text in grouped_batches(rows)))
 
     def test_links_escape_html_and_hide_repeated_location(self):
         job = self.job("R&D <SG>", "AI <b> & ML", location="Singapore, Singapore")
@@ -56,9 +56,9 @@ class AlertFormatTests(unittest.TestCase):
         self.assertNotIn("href=", grouped_batches([("x", job)])[0][1])
 
     def test_short_roles_are_capped_and_delivery_is_html_only_for_alerts(self):
-        rows = [(i, self.job("A", "AI Intern")) for i in range(9)]
+        rows = [(i, self.job("A", "AI Intern")) for i in range(13)]
         batches = grouped_batches(rows)
-        self.assertEqual([len(events) for events, _ in batches], [8, 1])
+        self.assertEqual([len(events) for events, _ in batches], [12, 1])
         with patch.dict("os.environ", {"TELEGRAM_CHAT_ID": "1", "TELEGRAM_BOT_TOKEN": "test"}), \
                 patch.object(agent.Telegram, "call") as send, patch.object(agent.time, "sleep"):
             bot = agent.Telegram()

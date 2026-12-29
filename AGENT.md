@@ -81,19 +81,20 @@ configure GitHub or activate the hosted agent.
   successful cloud scan. Failed scans preserve listings and retry next run.
 - Every open qualifying role is queued on first activation, including existing listings.
   Subsequent alerts include newly discovered and reopened roles. No profile ranking
-  or shortlist limit applies. Each #Intern or #Grad message groups up to eight linked
+  or shortlist limit applies. Each #Intern or #Grad message contains one field and up to twelve linked
   titles by field and employer, with higher-ranked openings first. Regular runs send up to five opening messages. Manual reposts
   send up to 20 per run. Remaining events stay queued even without a fresh scan.
 - Each successful batch is recorded in encrypted state. Failed sends remain pending.
   A crash after delivery but before state persistence can cause duplicate messages.
 - Daily picks can repeat previously announced graduate jobs without changing delivery receipts.
-  The bot chooses up to six roles last seen within three days, with one per employer
-  group and up to two per field. TikTok and ByteDance share one slot. Each field
-  rotates daily among candidates within eight ranking points of its best available
-  match. Low-scoring matches are omitted. All retries on the same day use the same
-  selection for the same input. It marks deadlines within three days and skips expired roles.
-  Employer preferences, title matches and experience requirements influence the order.
-  These are public rules. No private profile or AI calls are needed.
+  The bot selects up to six roles per field and sixty in total, last seen within
+  three days. Up to two roles per employer family can appear in a field, with a
+  maximum of three across the roundup. TikTok and ByteDance share a family.
+  Rotation stays within eight ranking points of the best available candidate.
+  Every field gets its own message and hashtag. Oversized fields continue in
+  another message. Progress through a daily roundup is saved after each message.
+  References work in the private owner chat with /save, /applied, /saved,
+  /applications and /history. Existing full job IDs also work.
   Use `/digest` in the owner's private bot chat for source failures and coverage diagnostics.
 - A daily public-web pass searches beyond the employer list and checks individual
   job pages before adding roles. `/discoveries` lists uncertain results separately.
@@ -221,3 +222,16 @@ A successful landing-page response alone is marked needs_review. Blocked checks
 are unavailable. Interrupted runs can retain pending entries. Previous job status
 is preserved when a search fails. The scan workflows allow 45 minutes for the
 expanded work. GitHub scheduling and upstream failures can still delay checks.
+
+## Revisiting jobs
+
+Use /history [page] [company or field] to browse stored jobs, including closed
+listings, and find their stable short references. Use /save JOB_REF [notes] to
+shortlist a role, /applied JOB_REF [notes] to record an application, and /status
+JOB_REF interviewing (or another supported status) to update progress. /saved
+shows saved roles and /applications shows the pipeline. Notes and statuses stay
+in the existing encrypted cloud state. Owner-chat authorization is required.
+
+The public dashboard adds field filtering and displays references. Select All
+statuses to include historical closed roles, or download the CSV. Personal
+application records are available through the private bot, not the public dashboard.
