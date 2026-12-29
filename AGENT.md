@@ -86,16 +86,20 @@ configure GitHub or activate the hosted agent.
   send up to 20 per run. Remaining events stay queued even without a fresh scan.
 - Each successful batch is recorded in encrypted state. Failed sends remain pending.
   A crash after delivery but before state persistence can cause duplicate messages.
-- Daily picks can repeat previously announced graduate jobs without changing delivery receipts.
-  The bot selects up to six roles per field and sixty in total, last seen within
-  three days. Up to two roles per employer family can appear in a field, with a
-  maximum of three across the roundup. TikTok and ByteDance share a family.
-  Rotation stays within eight ranking points of the best available candidate.
-  Every field gets its own message and hashtag. Oversized fields continue in
-  another message. Progress through a daily roundup is saved after each message.
-  References work in the private owner chat with /save, /applied, /saved,
-  /applications and /history. Existing full job IDs also work.
-  Use `/digest` in the owner's private bot chat for source failures and coverage diagnostics.
+- Public daily picks can repeat good graduate roles, with up to eighteen roles total
+  and three per field. They run on the first scheduled tick after 09:00 Singapore
+  time each day. Each field has its own message and hashtag.
+- A separate public reminder bulletin can resurface strong roles around day three
+  and day seven after they were shared, plus confirmed deadlines within 48 hours.
+  Reminders run after 09:00, at most once per Singapore day, with up to twelve
+  roles. Recent promotions suppress repeat reminders. Each successful batch is
+  recorded so failed sends can retry without repeating completed batches.
+- Subscriber recommendations are independent of the owner's private saved, applied
+  and hidden records. Public posts contain no personal tracking prompts or job
+  references. They link to the CSV archive for current and historical openings.
+- Repeated jobs require fresh open evidence within three days and must pass expiry
+  checks. Legacy delivery receipts have no timestamp, so their first-sharing date
+  remains unknown. Reminders say previously shared rather than inventing a date.
 - A daily public-web pass searches beyond the employer list and checks individual
   job pages before adding roles. `/discoveries` lists uncertain results separately.
   Free search endpoints can block automation; failures are visible in `/digest`.

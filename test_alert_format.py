@@ -33,7 +33,7 @@ class AlertFormatTests(unittest.TestCase):
         self.assertCountEqual([uid for ids, _ in batches for uid in ids], [str(i) for i in range(10)])
         for _, message in batches:
             self.assertLessEqual(units(message), 400)
-            self.assertTrue(message.startswith('<b>Software engineering</b>\nNew openings · Singapore\nInternships · #Intern #SoftwareEngineering\n\n<b>Example</b>\n• '))
+            self.assertTrue(message.startswith('<b>Software engineering</b>\n🆕 New openings · Singapore\nInternships · #Intern #SoftwareEngineering\n\n<b>Example</b>\n• '))
             self.assertIn('https://example.com/jobs/1', message)
 
     def test_attribution_uncertainty_and_reopened_are_kept(self):
@@ -53,7 +53,7 @@ class AlertFormatTests(unittest.TestCase):
         self.assertIn("AI &lt;b&gt; &amp; ML</a>", message)
         self.assertNotIn("Singapore, Singapore", message)
         job["url"] = "javascript:alert(1)"
-        self.assertNotIn("href=", grouped_batches([("x", job)])[0][1])
+        self.assertNotIn("javascript:", grouped_batches([("x", job)])[0][1])
 
     def test_short_roles_are_capped_and_delivery_is_html_only_for_alerts(self):
         rows = [(i, self.job("A", "AI Intern")) for i in range(13)]
@@ -128,7 +128,7 @@ class AlertFormatTests(unittest.TestCase):
 
     def test_expired_roles_are_not_delivered_from_existing_queue(self):
         bot, telegram = Mock(), Mock()
-        bot.store.setting.return_value = "[]"
+        bot.store.setting.side_effect = lambda name, default="": default
         bot.store.jobs.return_value = {
             "expired": dict(self.job("A", "SWE"), uid="expired", status="Open",
                             first_seen="2026-01-01T00:00:00Z", valid_through="2020-01-01"),

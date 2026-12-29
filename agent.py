@@ -15,7 +15,8 @@ import time
 
 import requests
 import tracker
-from alert_format import grouped_batches, public_digest, available, daily_messages, reference, field
+from alert_format import grouped_batches, public_digest, available, daily_messages, daily_batches, reference, field, SGT, age_note
+from broadcast import event as broadcast_event, record as record_broadcast, due_reminders, daily_due
 from research import Research
 from gemini_provider import Gemini, AIUnavailable
 
@@ -589,32 +590,83 @@ def repost_openings(bot, telegram, request_id=None, max_batches=20):
         LOG.info('Repost delivered: %d jobs; %d remaining', len(events), len(state['pending']))
 
 
-def notify_daily(bot, telegram):
-    """Resume a multi-message daily digest after a failed send."""
+def bulletin_history(bot, jobs, timestamp):
+    history = json.loads(bot.store.setting("broadcast_history_v1", "{}"))
+    # Legacy delivery receipts have no send time. Do not manufacture one.
+    delivered = set(json.loads(bot.store.setting("opening_events_v1", "[]")))
+    for job in jobs:
+        old = json.dumps([job["uid"], job.get("reopened_at") or job.get("first_seen", "")])
+        key = broadcast_event(job)
+        if old in delivered and key not in history:
+            history[key] = {"first_sent": None, "monitoring_since": timestamp,
+                            "last_promoted": 0, "reminders": []}
+    return history
+
+
+def notify_daily(bot, telegram, timestamp=None):
+    """Deliver a public shortlist, independent of any owner's private application records."""
+    timestamp = time.time() if timestamp is None else timestamp
+    clock = datetime.fromtimestamp(timestamp, timezone.utc)
     state = json.loads(bot.store.setting("daily_delivery_v1", "{}"))
     if not state:
-        jobs = tracker.ranked_jobs(bot.store.jobs().values(), read_json(ROOT / "config.json", {}))
-        state = {"messages": daily_messages(jobs), "sent": 0, "destination": str(telegram.chat)}
+        jobs = tracker.ranked_jobs(bot.store.jobs().values(), read_json(ROOT / "config.json", {}), clock)
+        batches = daily_batches(jobs, clock)
+        state = {"messages": [text for _, text in batches], "uids": [ids for ids, _ in batches],
+                 "sent": 0, "destination": str(telegram.chat)}
         bot.store.set_setting("daily_delivery_v1", json.dumps(state))
     if state["destination"] != str(telegram.chat):
         raise ValueError("Daily digest destination changed while delivery was pending")
     while state["sent"] < len(state["messages"]):
-        message = state["messages"][state["sent"]]
-        codes = re.findall(r"<code>(J[A-F0-9]{10})</code>", message)
-        if codes:
-            # Recheck availability when resuming, because a queued message may cross a deadline.
-            current = [dict(j, uid=uid) for uid, j in bot.store.jobs().items()]
-            valid = [j for j in current if reference(j) in codes and available(j, recent=True)]
-            valid.sort(key=lambda j: codes.index(reference(j)))
-            if valid:
-                replacements = grouped_batches([(reference(j), j) for j in valid], daily=True)
-                for _, text in replacements:
-                    telegram.send(text, formatted=True)
+        index = state["sent"]
+        message = state["messages"][index]
+        jobs = [dict(j, uid=uid) for uid, j in bot.store.jobs().items()]
+        if "uids" in state:
+            ids = state["uids"][index]
+            current = {j["uid"]: j for j in jobs}
+            valid = [dict(current[uid], bulletin_note=age_note(current[uid], clock)) for uid in ids
+                     if uid in current and available(current[uid], clock, recent=True)]
         else:
-            telegram.send(message, formatted=True)
+            codes = re.findall(r"<code>(J[A-F0-9]{10})</code>", message)
+            valid = [j for j in jobs if reference(j) in codes and available(j, clock, recent=True)]
+            ids = [j["uid"] for j in valid]
+        if valid:
+            for _, text in grouped_batches([(j["uid"], j) for j in valid], daily=True, now=clock):
+                telegram.send(text, formatted=True)
+            history = bulletin_history(bot, jobs, timestamp)
+            for job in valid:
+                record_broadcast(history, job, timestamp)
+            bot.store.set_setting("broadcast_history_v1", json.dumps(history))
+        elif not ids:
+            # Only a genuine empty roundup needs an informational message.
+            # Never replay a legacy message containing private bot instructions.
+            if "uids" in state:
+                telegram.send(message, formatted=True)
         state["sent"] += 1
         bot.store.set_setting("daily_delivery_v1", json.dumps(state))
     bot.store.set_setting("daily_delivery_v1", "{}")
+
+
+def notify_reminders(bot, telegram, timestamp=None):
+    """One public reminder bulletin per Singapore day, after 09:00."""
+    timestamp = time.time() if timestamp is None else timestamp
+    clock = datetime.fromtimestamp(timestamp, timezone.utc)
+    day = clock.astimezone(SGT).date().isoformat()
+    if clock.astimezone(SGT).hour < 9 or bot.store.setting("reminder_day", "") == day:
+        return
+    jobs = tracker.ranked_jobs(bot.store.jobs().values(), read_json(ROOT / "config.json", {}), clock)
+    history = bulletin_history(bot, jobs, timestamp)
+    due = due_reminders(jobs, history, clock)
+    for kind in ("deadline", "reminder"):
+        rows = [r for r in due if r[1].startswith("deadline:") == (kind == "deadline")]
+        pending = {key: (stage, job) for key, stage, job in rows}
+        for keys, message in grouped_batches([(key, job) for key, _, job in rows], now=clock, kind=kind):
+            telegram.send(message, formatted=True)
+            for key in keys:
+                stage, job = pending[key]
+                record_broadcast(history, job, timestamp, reminder=stage)
+            bot.store.set_setting("broadcast_history_v1", json.dumps(history))
+    bot.store.set_setting("broadcast_history_v1", json.dumps(history))
+    bot.store.set_setting("reminder_day", day)
 
 
 def notify_openings(bot, telegram, max_batches=5):
@@ -622,6 +674,7 @@ def notify_openings(bot, telegram, max_batches=5):
     delivered = set(json.loads(bot.store.setting("opening_events_v1", "[]")))
     jobs = tracker.ranked_jobs((j for j in bot.store.jobs().values() if available(j)),
                                read_json(ROOT / "config.json", {}))
+    history = bulletin_history(bot, jobs, time.time())
     pending = []
     for job in jobs:
         event = json.dumps([job["uid"], job.get("reopened_at") or job.get("first_seen", "")])
@@ -630,6 +683,10 @@ def notify_openings(bot, telegram, max_batches=5):
     for events, message in grouped_batches(pending)[:max_batches]:
         telegram.send(message, formatted=True)
         delivered.update(events)
+        by_event = {key: job for key, job in pending}
+        for key in events:
+            record_broadcast(history, by_event[key], time.time())
+        bot.store.set_setting("broadcast_history_v1", json.dumps(history))
         bot.store.set_setting("opening_events_v1", json.dumps(sorted(delivered)))
 
 
@@ -641,7 +698,8 @@ def serve(agent, interval, notify_digest=False):
             try:
                 scan(agent.store)
                 last_digest = float(agent.store.setting("last_digest", "0"))
-                if notify_digest and time.time() - last_digest >= 86400:
+                if notify_digest and daily_due(time.time(), last_digest,
+                                               bool(json.loads(agent.store.setting("daily_delivery_v1", "{}")))):
                     notify_daily(agent, telegram)
                     agent.store.set_setting("last_digest", time.time())
             except (RuntimeError, ValueError, requests.RequestException):
@@ -649,6 +707,7 @@ def serve(agent, interval, notify_digest=False):
             next_scan = time.monotonic() + interval * 3600
         try:
             notify_openings(agent, telegram)
+            notify_reminders(agent, telegram)
         except RuntimeError:
             LOG.error("Opening alerts failed; remaining events stay queued.")
         offset = int(agent.store.setting("telegram_offset", "0"))

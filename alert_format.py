@@ -28,6 +28,8 @@ FIELDS = (
 )
 
 SGT = timezone(timedelta(hours=8))
+ARCHIVE_FOOTER = ('\n\n<a href="https://github.com/Engulfy/jobtracker/blob/main/docs/jobs.csv">'
+                  'Browse current &amp; past openings</a>')
 
 
 def field(job):
@@ -193,8 +195,10 @@ def render_sections(heading, sections, now=None, details=False, show_field=True)
                 location = clean(job.get("location"), 90)
                 if location and not re.fullmatch(r"(?:(?:singapore|sg)[,; ]*)+", location, re.I):
                     notes.append(location)
-                metadata = "<i>" + escape(" · ".join(notes), quote=False) + "</i> · " if notes else ""
-                lines.append(metadata + f"<code>{reference(job)}</code>")
+                if job.get("bulletin_note"):
+                    notes.append(job["bulletin_note"])
+                if notes:
+                    lines.append("<i>" + escape(" · ".join(notes), quote=False) + "</i>")
                 if attribution(job):
                     lines.append(attribution(job).removeprefix(" · "))
             blocks.append("\n".join(lines))
@@ -217,7 +221,7 @@ FIELD_TAGS = {
 }
 
 
-def grouped_batches(items, limit=3500, *, daily=False, now=None):
+def grouped_batches(items, limit=3500, *, daily=False, now=None, kind=None):
     """Each message contains one field and career stage, with complete job entries."""
     now = now or datetime.now(SGT)
     items = sorted(items, key=lambda pair: -pair[1].get("score", 0))
@@ -227,7 +231,9 @@ def grouped_batches(items, limit=3500, *, daily=False, now=None):
         sector = field(job)
         key = (category, sector)
         stage = "Internships" if category == "Intern" else "Graduate &amp; entry-level"
-        label = f"⭐ Daily picks · {now:%d %b}" if daily else "New openings"
+        label = (f"⏳ Closing soon · {now:%d %b}" if kind == "deadline" else
+                 f"🔁 Worth another look · {now:%d %b}" if kind == "reminder" else
+                 f"⭐ Daily picks · {now:%d %b}" if daily else "🆕 New openings")
         heading = f"<b>{escape(sector)}</b>\n{label} · Singapore\n{stage} · #{category} {FIELD_TAGS[sector]}"
         batch = current.get(key)
         while True:
@@ -240,7 +246,7 @@ def grouped_batches(items, limit=3500, *, daily=False, now=None):
             entries = sections.setdefault(sector, {}).setdefault(company, [])
             entries.append(job)
             body = render_sections(heading, sections, now, details=True, show_field=False)
-            footer = "\n\nSave or track in the bot’s private chat\n/save JOB_REF · /applied JOB_REF · /history"
+            footer = ARCHIVE_FOOTER
             if len(batch["events"]) < 12 and units(body + footer) <= limit:
                 batch["events"].append(event)
                 break
@@ -253,20 +259,32 @@ def grouped_batches(items, limit=3500, *, daily=False, now=None):
                 raise ValueError("A job link exceeds the Telegram batch limit; alert remains pending")
             batch = None
     return [(b["events"], render_sections(b["heading"], b["sections"], now, details=True, show_field=False)
-             + "\n\nSave or track in the bot’s private chat\n/save JOB_REF · /applied JOB_REF · /history")
+             + ARCHIVE_FOOTER)
             for b in batches]
 
 
-def daily_messages(jobs, now=None):
+def daily_batches(jobs, now=None):
     now = now or datetime.now(SGT)
-    selected = daily_selection(jobs, now, limit=60, per_field=6, per_employer=3)
-    # No employer family gets more than two of a field's six slots.
+    selected = daily_selection(jobs, now, limit=18, per_field=3, per_employer=2)
+    # No employer family gets more than two of a field's three slots.
     counts, picks = {}, []
     for job in selected:
         key = field(job), employer_group(job)
         if counts.get(key, 0) < 2:
             counts[key] = counts.get(key, 0) + 1
-            picks.append(job)
+            picks.append(dict(job, bulletin_note=age_note(job, now)))
     if not picks:
-        return [public_digest([], now)]
-    return [text for _, text in grouped_batches([(reference(j), j) for j in picks], daily=True, now=now)]
+        return [([], public_digest([], now) + ARCHIVE_FOOTER)]
+    return grouped_batches([(j["uid"], j) for j in picks], daily=True, now=now)
+
+
+def daily_messages(jobs, now=None):
+    return [text for _, text in daily_batches(jobs, now)]
+
+
+def age_note(job, now):
+    try:
+        age = max(0, (now - datetime.fromisoformat(job.get("first_seen") or "")).days)
+    except (ValueError, TypeError):
+        return "Still open · Recently checked"
+    return "Newly found" if age == 0 else f"Still open · First found {age} day{'s' if age != 1 else ''} ago"

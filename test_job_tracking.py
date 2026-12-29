@@ -26,14 +26,15 @@ class FieldMessageTests(unittest.TestCase):
             self.assertLessEqual(units(text), 3500)
             self.assertLessEqual(len(ids), 12)
             self.assertFalse("Data Analyst" in text and "Economist" in text)
-            self.assertTrue(all(reference(rows[int(uid)]) in text for uid in ids))
+            self.assertNotIn("/save", text)
+            self.assertNotIn("<code>", text)
 
     def test_daily_selection_expands_beyond_six_but_keeps_employer_variety(self):
         now = datetime.now(timezone.utc)
         rows = [job(str(i), title, f"Company {i}", last_seen=now.isoformat())
                 for i, title in enumerate(["Data Analyst"] * 7 + ["Economist"] * 7 + ["Software Engineer"] * 7)]
         messages = daily_messages(rows, now)
-        self.assertEqual(sum(text.count('<a href=') for text in messages), 18)
+        self.assertEqual(sum(text.count('<a href=') - 1 for text in messages), 9)
         self.assertEqual(len(messages), 3)
         self.assertTrue(any("#DataAnalyst" in text for text in messages))
         self.assertTrue(any("#Economics" in text for text in messages))
@@ -92,7 +93,7 @@ class TrackingTests(unittest.TestCase):
         telegram = Mock(chat="@jobs")
         self.store.set_setting("opening_events_v1", '["already-delivered"]')
         with patch.object(self.store, "jobs", return_value={}), \
-                patch.object(agent, "daily_messages", return_value=["Data", "Economics", "Finance"]):
+                patch.object(agent, "daily_batches", return_value=[([], "Data"), ([], "Economics"), ([], "Finance")]):
             telegram.send.side_effect = [None, RuntimeError("offline")]
             with self.assertRaises(RuntimeError):
                 agent.notify_daily(self.bot, telegram)

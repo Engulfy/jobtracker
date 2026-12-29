@@ -243,7 +243,7 @@ class CloudTests(unittest.TestCase):
         with patch.object(agent, "scan"), patch.object(agent, "notify_daily") as daily, \
              patch.object(agent, "notify_openings") as notify:
             cloud.tick(bot, telegram, 200000)
-            daily.assert_called_once_with(bot, telegram)
+            daily.assert_called_once_with(bot, telegram, 200000)
             notify.assert_called_once_with(bot, telegram)
 
     def test_invalid_native_response_and_network_errors_are_redacted(self):

@@ -10,10 +10,10 @@ the cloud activation steps. No OpenAI credits are required.
 Automated, no-login tracker for Singapore-based tech **internships, new-graduate and entry-level jobs**.
 
 - **First run:** imports existing matching positions into a database and queues every matching open role for batched Telegram delivery.
-- **Later runs:** alerts only when a new (or reopened) requisition is discovered. The daily roundup can repeat up to six open graduate roles per field, prioritising a mix of employers.
+- **Later runs:** alerts only when a new (or reopened) requisition is discovered. The daily roundup can repeat up to eighteen open graduate roles across fields, prioritising a mix of employers.
 - **Browsable archive:** `docs/index.html` is a searchable GitHub Pages dashboard. Downloadable `docs/jobs.csv` retains current and historical jobs.
 - **Discovery** covers 67 direct employer feeds, Careers@Gov and 15 MyCareersFuture searches, with daily public web searches and optional Adzuna queries. See [coverage](COVERAGE.md).
-- **Telegram** groups linked job titles by field and company under #Intern or #Grad. Each field gets its own message containing up to twelve roles. The cloud agent sends up to five opening messages per run and retries remaining openings on later runs.
+- **Telegram** groups linked job titles by field and company under #Intern or #Grad. Each field gets its own message containing up to twelve new roles. Public posts link to the current and historical job archive. The cloud agent sends up to five opening messages per run and retries remaining openings on later runs.
 - **Cloud schedule** checks for work every 15 minutes and scans when at least two hours have elapsed. The standalone workflow below runs when cloud mode is disabled.
 - **Standalone schedule:** every 2 hours, at 01:17, 03:17, 05:17, 07:17, 09:17, 11:17, 13:17, 15:17, 17:17, 19:17, 21:17 and 23:17 **Singapore time**. New/reopened jobs trigger alerts; a summary is delivered on the first successful scan at least 24 hours after the last summary. GitHub scheduling may be delayed.
 - **Storage:** `data/jobs.json` is committed automatically to your GitHub repository. It survives scheduled runs and lets the app avoid duplicate notifications.
@@ -207,3 +207,17 @@ number followed by company or field terms. For example, /history 2 data analyst.
 The dashboard now filters by field and shows job references. Choose All statuses
 to browse historical jobs. Application statuses and notes stay private in encrypted
 cloud state and are not displayed on the public dashboard.
+
+### Public subscriber channel
+
+New openings are announced when discovered. Daily picks run on the first scheduled
+tick after 09:00 Singapore time and include up to eighteen strong graduate roles,
+at most three per field. An additional reminder bulletin can revisit strong roles
+around three and seven days after sharing, and highlight confirmed deadlines within
+48 hours. Recent promotions suppress repeated reminders. All repeat jobs must have
+fresh open evidence and pass expiry checks.
+
+Public posts do not include job references or private bot commands. Subscribers can
+browse the linked CSV archive or search field hashtags. The owner's existing private
+tracking commands remain available, and private application records do not influence
+the public channel's recommendations.
